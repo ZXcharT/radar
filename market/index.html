@@ -6,16 +6,30 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/5e3dc595174aa9ce/onechart-symbol-black.svg">
-  <script src="/market/assets/5e3dc595174aa9ce/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/5e3dc595174aa9ce/dashboard.css">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/96bb27a12b1e7aad/onechart-symbol-black.svg">
+  <script src="/market/assets/96bb27a12b1e7aad/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/96bb27a12b1e7aad/dashboard.css">
   <script type="module" id="dashboard-entry">
+    const tools = document.querySelector('.site-tools');
+    document.addEventListener('pointerdown', event => {
+      if (tools.open && !tools.contains(event.target)) tools.open = false;
+    });
+    tools.addEventListener('focusout', event => {
+      if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false;
+    });
+    tools.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !tools.open) return;
+      event.preventDefault();
+      tools.querySelector('summary').focus();
+      tools.open = false;
+    });
+
     if (location.protocol !== 'file:') {
-      await import('/market/assets/5e3dc595174aa9ce/market-modules.mjs').catch(error => {
+      await import('/market/assets/96bb27a12b1e7aad/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/5e3dc595174aa9ce/dashboard.mjs');
+      await import('/market/assets/96bb27a12b1e7aad/dashboard.mjs');
     }
   </script>
 </head>
@@ -23,8 +37,8 @@
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/5e3dc595174aa9ce/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/5e3dc595174aa9ce/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/96bb27a12b1e7aad/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/96bb27a12b1e7aad/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航">
         <a href="#page-title" aria-current="page">市场看板</a>
@@ -32,8 +46,13 @@
         <a href="https://onechartlab.com/macro/">离散度</a>
         <a href="https://amv.onechartlab.com/">活跃度</a>
         <a href="https://into.onechartlab.com/">研究</a>
-        <a href="https://calc.onechartlab.com/">仓位计算</a>
-        <a href="https://simu.onechartlab.com/">概率模拟</a>
+        <details class="site-tools">
+          <summary>工具</summary>
+          <div class="site-tools-panel">
+            <a href="https://calc.onechartlab.com/">仓位计算</a>
+            <a href="https://simu.onechartlab.com/">概率模拟</a>
+          </div>
+        </details>
       </nav>
       <button id="theme-toggle" class="theme-button" type="button" aria-label="切换至日间模式">
         <svg class="theme-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.2A8.8 8.8 0 0 1 10.8 3.1a8.8 8.8 0 1 0 10.1 10.1Z"/></svg>
