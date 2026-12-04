@@ -113,7 +113,7 @@ let publicGeneration=0;const publicSlider=slider;publicSlider.oninput=async()=>{
 /* Lazy public constituent detail; no raw membership or moneyflow is fetched. */
 (()=>{
 const list=document.getElementById('rank-list');if(!list)return;
-let manifest=null,drawer=null,scrim=null,requestToken=0,isOpen=false,opener=null,motionEpoch=0,drawerMotion=null,scrimMotion=null;const documents=new Map();
+let drawer=null,scrim=null,requestToken=0,isOpen=false,opener=null,motionEpoch=0,drawerMotion=null,scrimMotion=null;const documents=new Map();
 const currentDate=()=>((document.getElementById('date-display20')?.textContent)||'').replaceAll('-','');
 const activePeriod=()=>document.querySelector('[data-period].active')?.dataset.period||null;
 function animateDrawer(next){
@@ -142,8 +142,16 @@ function render(){
  const context=drawer._context;if(!context||!context.slot)return;
  const metric=context.slot.metrics?.[context.metric],limited=metric?.status==='available_limited_sample';
  drawer.querySelectorAll('[data-metric]').forEach(button=>{const active=button.dataset.metric===context.metric;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
- if(!metric||!['available','available_limited_sample'].includes(metric.status)){status('当前指标没有有效样本。');return;}
+ const coverage=metric?.coverage;
+ if(!metric||!['available','available_limited_sample'].includes(metric.status)){
+  status(coverage?.state==='partial'?'当前指标暂缺可核实的样本，数据待补。':'当前指标没有有效样本。');return;
+ }
  const body=drawer.querySelector('.stock-detail-body');body.className='stock-detail-body';body.replaceChildren();
+ if(coverage?.state==='partial'){
+  const note=document.createElement('p');note.className='stock-detail-note';
+  note.textContent='部分样本 · 有效股票 '+coverage.available+(Number.isInteger(coverage.expected)?' / '+coverage.expected:'');
+  body.append(note);
+ }
  if(limited){const note=document.createElement('p');note.className='stock-detail-note';note.textContent='有效样本 '+metric.sample_size+' 个，以下展示全部标的，不形成前 5 / 后 5 排名。';body.append(note);}
  const groups=limited?[['top','全部有效样本']]:[['top','前5'],['bottom','后5']];
  for(const [direction,label] of groups){
@@ -159,7 +167,55 @@ function render(){
   });body.append(group);
  }
 }
-async function open(row){setup();const code=row.dataset.code,name=row.querySelector('.stock-detail-link-label,.name')?.textContent?.trim()||code,windowValue=activePeriod();showDrawer(row.querySelector('.stock-detail-link'));drawer.querySelector('[data-title]').textContent=name;drawer.querySelector('[data-meta]').textContent=currentDate().replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3')+(windowValue?' · '+windowValue+' 日':'');drawer._context={code,metric:'pct_change',slot:null};drawer.querySelectorAll('[data-metric]').forEach(button=>{const active=button.dataset.metric==='pct_change';button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});drawer.querySelector('.stock-detail-close').focus({preventScroll:true});if(!windowValue){status('自定义框选区间不支持个股详情，请先选择 1 / 3 / 5 / 10 / 90 日窗口。');return}status('正在读取该行业的个股排行…');const token=++requestToken;try{if(!manifest){const response=await fetch('../sector_rankings/manifest.json',{cache:'no-store'});if(!response.ok)throw new Error('manifest');manifest=await response.json()}if(token!==requestToken||!isOpen)return;const current=manifest.systems?.macro?.current;let slot=null;if(manifest.schema_version==='onechart_sector_stock_rankings_v2'){const date=currentDate(),ref=current?.date_files?.[date];if(!ref?.path){status('该日期未提供个股排行。');return;}let document=documents.get(ref.path);if(!document){const response=await fetch('../'+ref.path);if(!response.ok)throw new Error('date-detail');document=await response.json();if(document.schema_version!=='onechart_sector_stock_rankings_date_v2'||document.system!=='macro'||document.date!==date||!document.sectors)throw new Error('date-identity');documents.set(ref.path,document)}slot=document.sectors?.[code]?.[String(windowValue)]}else{const ref=current?.sectors?.[code];if(!ref?.path)throw new Error('reference');let document=documents.get(code);if(!document){const response=await fetch('../'+ref.path);if(!response.ok)throw new Error('detail');document=await response.json();if(document.system!=='macro'||document.sector_code!==code||!document.entries)throw new Error('identity');documents.set(code,document)}slot=document.entries?.[currentDate()]?.[String(windowValue)]}if(token!==requestToken||!isOpen)return;if(!slot){status('该日期或窗口的个股排行暂不可用。');return}drawer._context.slot=slot;render()}catch(_){if(token===requestToken&&isOpen)status('个股排行加载失败，宏观主数据不受影响。')}}
+async function open(row){
+ setup();
+ const code=row.dataset.code;
+ const name=row.querySelector('.stock-detail-link-label,.name')?.textContent?.trim()||code;
+ const date=currentDate(),windowValue=activePeriod();
+ showDrawer(row.querySelector('.stock-detail-link'));
+ drawer.querySelector('[data-title]').textContent=name;
+ drawer.querySelector('[data-meta]').textContent=date.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1.$2.$3')+(windowValue?' · '+windowValue+' 日':'');
+ drawer._context={code,metric:'pct_change',slot:null};
+ drawer.querySelectorAll('[data-metric]').forEach(button=>{
+  const active=button.dataset.metric==='pct_change';
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ });
+ drawer.querySelector('.stock-detail-close').focus({preventScroll:true});
+ if(!windowValue){
+  status('自定义框选区间不支持个股详情，请先选择 1 / 3 / 5 / 10 / 90 日窗口。');
+  return;
+ }
+ status('正在读取该行业的个股排行…');
+ const token=++requestToken;
+ try{
+  const response=await fetch('../sector_rankings/manifest.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('manifest');
+  const manifest=await response.json();
+  if(token!==requestToken||!isOpen)return;
+  const current=manifest.systems?.macro?.current;
+  const dated=manifest.schema_version==='onechart_sector_stock_rankings_v2';
+  const ref=dated?current?.date_files?.[date]:current?.sectors?.[code];
+  if(!ref?.path){status('该日期未提供个股排行。');return;}
+  let detail=documents.get(ref.path);
+  if(!detail){
+   const payload=await fetch('../'+ref.path);
+   if(!payload.ok)throw new Error('detail');
+   detail=await payload.json();
+   if(detail.system!=='macro'||(dated
+    ? detail.schema_version!=='onechart_sector_stock_rankings_date_v2'||detail.date!==date||!detail.sectors
+    : detail.sector_code!==code||!detail.entries))throw new Error('detail-identity');
+   documents.set(ref.path,detail);
+  }
+  if(token!==requestToken||!isOpen)return;
+  const slot=dated?detail.sectors[code]?.[String(windowValue)]:detail.entries[date]?.[String(windowValue)];
+  if(!slot){status('该日期或窗口的个股排行暂不可用。');return;}
+  drawer._context.slot=slot;
+  render();
+ }catch(_){
+  if(token===requestToken&&isOpen)status('个股排行加载失败，宏观主数据不受影响。');
+ }
+}
 function attach(){list.querySelectorAll('.rank-row:not([data-stock-detail])').forEach(row=>{row.dataset.stockDetail='1';const name=row.querySelector('.name');if(!name)return;const label=document.createElement('span');label.className='stock-detail-link-label';label.textContent=name.textContent.trim();const link=document.createElement('button');link.className='stock-detail-link';link.type='button';link.append(label);link.setAttribute('aria-label','查看'+label.textContent+'个股排行');link.onclick=e=>{e.stopPropagation();row.click();open(row)};link.ondblclick=e=>e.stopPropagation();name.replaceWith(link)})}
 new MutationObserver(attach).observe(list,{childList:true});attach();
 })();
