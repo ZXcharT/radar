@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
+  <meta name="market-data-base" content="/market/data/">
+  <title>市场看板 | OneChart</title>
+  <link rel="icon" type="image/svg+xml" href="/market/assets/3bbd8be80ab7e454/onechart-symbol-black.svg">
+  <script src="/market/assets/3bbd8be80ab7e454/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/3bbd8be80ab7e454/dashboard.css">
+  <script type="module" id="dashboard-entry">
+    if (location.protocol !== 'file:') {
+      await import('/market/assets/3bbd8be80ab7e454/market-modules.mjs').catch(error => {
+        console.warn('Market view navigation could not start', error);
+        document.getElementById('board-tabs').hidden = true;
+      });
+      await import('/market/assets/3bbd8be80ab7e454/dashboard.mjs');
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
+        <img class="brand-dark" src="/market/assets/3bbd8be80ab7e454/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/3bbd8be80ab7e454/onechart-lockup-horizontal-black.svg" alt="OneChart">
+      </a>
+      <nav class="site-nav" aria-label="OneChart 功能导航">
+        <a href="#page-title" aria-current="page">市场看板</a>
+        <a href="/cashflow/">资金流</a>
+        <a href="https://onechartlab.com/macro/">离散度</a>
+        <a href="https://amv.onechartlab.com/">活跃度</a>
+        <a href="https://into.onechartlab.com/">研究</a>
+        <a href="https://calc.onechartlab.com/">仓位计算</a>
+        <a href="https://simu.onechartlab.com/">概率模拟</a>
+      </nav>
+      <button id="theme-toggle" class="theme-button" type="button" aria-label="切换至日间模式">
+        <svg class="theme-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.2A8.8 8.8 0 0 1 10.8 3.1a8.8 8.8 0 1 0 10.1 10.1Z"/></svg>
+        <svg class="theme-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="workspace">
+    <header class="board-heading">
+      <h1 id="page-title">市场看板</h1>
+      <time id="board-date" class="module-status" hidden></time>
+    </header>
+    <div class="board-tabs" id="board-tabs" role="tablist" aria-label="看板内容" hidden>
+      <button id="tab-overview" type="button" role="tab" data-board-view="overview" aria-controls="market-overview" aria-selected="true">市场总览</button>
+      <button id="tab-overseas" type="button" role="tab" data-board-view="overseas" aria-controls="market-overseas" aria-selected="false" tabindex="-1">外盘联动</button>
+      <button id="tab-basis" type="button" role="tab" data-board-view="basis" aria-controls="market-basis" aria-selected="false" tabindex="-1">期指基差</button>
+      <button id="tab-watchlist" type="button" role="tab" data-board-view="watchlist" aria-controls="board-watchlist" aria-selected="false" tabindex="-1">同屏对比</button>
+    </div>
+    <div class="market-summary board-panel" id="market-summary" hidden>
+      <section class="market-module" id="market-overview" aria-labelledby="overview-title">
+        <header class="module-head overview-head">
+          <div class="quote-line overview-quote">
+            <h2 id="overview-title">中证全指 <small>000985</small></h2>
+            <div class="price-readout">
+              <strong data-overview-price>—</strong><span data-overview-return>—</span>
+              <span class="minute-amount-label" data-overview-amount hidden></span>
+              <button class="session-average-label average-alert-control" type="button" data-overview-average hidden></button>
+            </div>
+          </div>
+          <p class="module-status" data-overview-date role="status">读取中</p>
+          <button type="button" class="text-button" data-overview-reset hidden>回到全天</button>
+        </header>
+        <div class="chart overview-chart">
+          <div class="plot overview-plot">
+            <canvas role="img" data-chart="price" aria-label="中证全指涨跌幅与沪深京全 A 同刻成交差"></canvas>
+            <div class="axis-ticks" aria-hidden="true"></div>
+            <div class="time-ticks" aria-hidden="true"></div>
+            <span class="plot-empty" data-overview-empty hidden>暂无分时行情</span>
+          </div>
+        </div>
+        <div data-overview-comparison></div>
+      </section>
+      <section class="market-module" id="market-limits" aria-label="市场涨跌和涨跌停">
+        <section aria-labelledby="breadth-heading">
+          <div class="pool-tabs breadth-cards" role="group" aria-label="沪深京上涨、平盘、下跌家数及占比">
+            <div class="pool-card" data-breadth-count="up"><span>上涨</span><small>—</small><strong data-tone="up">—</strong></div>
+            <div class="pool-card" data-breadth-count="flat"><span>平盘</span><small>—</small><strong>—</strong></div>
+            <div class="pool-card" data-breadth-count="down"><span>下跌</span><small>—</small><strong data-tone="down">—</strong></div>
+          </div>
+          <header class="module-head limit-heading">
+            <h2 class="pool-heading" id="breadth-heading">涨跌幅分布</h2>
+            <p class="module-status">沪深京<time data-breadth-time hidden></time></p>
+          </header>
+          <ul class="breadth-distribution" data-breadth-distribution aria-labelledby="breadth-heading" hidden></ul>
+          <p class="module-status pool-status" data-breadth-status role="status">正在读取涨跌幅分布</p>
+        </section>
+        <section class="limit-pools" aria-labelledby="pool-heading">
+          <div class="pool-tabs" role="group" aria-label="涨跌停分类">
+            <button class="pool-card" type="button" data-pool="up" aria-pressed="true"><span>涨停<small>较昨收 —</small></span><strong>—</strong></button>
+            <button class="pool-card" type="button" data-pool="down" aria-pressed="false"><span>跌停<small>较昨收 —</small></span><strong>—</strong></button>
+            <button class="pool-card" type="button" data-pool="broken" aria-pressed="false"><span>炸板<small>较昨收 —</small></span><strong>—</strong></button>
+          </div>
+          <header class="module-head limit-heading">
+            <h2 class="pool-heading" id="pool-heading" data-pool-heading>涨停名单</h2>
+            <p class="module-status">沪深<time data-pool-time hidden></time></p>
+          </header>
+          <div class="pool-list" id="pool-list" role="region" aria-labelledby="pool-heading" tabindex="0">
+            <table class="module-table" aria-labelledby="pool-heading"><thead></thead><tbody></tbody></table>
+          </div>
+          <p class="module-status pool-status" data-pool-status role="status">正在读取名单</p>
+        </section>
+      </section>
+      <section class="market-module" id="market-overseas" aria-label="外盘联动">
+        <header class="overseas-head">
+          <div class="overseas-quotes" role="group" aria-label="选择外盘市场">
+            <button type="button" data-overseas-market="kospi" aria-pressed="true">韩国 KOSPI</button>
+            <button type="button" data-overseas-market="nikkei" aria-pressed="false">日经 225</button>
+            <button type="button" data-overseas-market="nq" aria-pressed="false">纳指 100 期货</button>
+          </div>
+        </header>
+        <div class="overseas-benchmarks" role="group" aria-label="叠加 A 股指数"></div>
+        <div class="chart overview-chart" data-overseas-chart>
+          <div class="plot overview-plot">
+            <canvas role="img" data-chart="price" aria-label="外盘联动分时行情"></canvas>
+            <div class="axis-ticks" aria-hidden="true"></div>
+            <div class="time-ticks" aria-hidden="true"></div>
+            <div class="overseas-values" aria-hidden="true" hidden></div>
+            <span class="plot-empty" data-overseas-status role="status">正在读取分时行情</span>
+          </div>
+        </div>
+        <div class="amount-strip" data-overseas-volume hidden>
+          <h3>成交量</h3>
+          <span class="amount-readouts" data-volume-value></span>
+        </div>
+      </section>
+    </div>
+    <section class="market-module board-panel" id="market-basis" aria-labelledby="basis-title" hidden>
+      <header class="module-head basis-heading">
+        <h2 id="basis-title">股指期货基差</h2>
+        <div class="basis-switch" role="group" aria-label="基差图显示模式">
+          <button type="button" data-basis-mode="change" aria-pressed="true">较昨变化</button>
+          <button type="button" data-basis-mode="values" aria-pressed="false">当日基差</button>
+        </div>
+      </header>
+      <p class="module-status" data-basis-status role="status">正在读取基差</p>
+      <div class="basis-cards" data-basis-cards></div>
+    </section>
+    <section class="observation board-panel" id="board-watchlist" aria-labelledby="watchlist-title">
+      <header class="page-heading">
+        <h2 id="watchlist-title">同屏对比</h2>
+        <div class="session">
+          <div id="data-status" class="data-status" role="status">正在读取分时数据</div>
+          <div id="history-status" class="data-status" role="status"></div>
+        </div>
+      </header>
+      <p id="file-hint" class="empty-list" hidden>请打开本地交互预览查看图表。通过 HTTP 服务打开此源码可接入分时数据。</p>
+      <div class="toolbar">
+        <div class="templates" role="group" aria-label="观察模板">
+          <button type="button" data-template="indices" aria-pressed="true">宽基</button>
+          <button type="button" data-template="industries" aria-pressed="false">行业</button>
+          <button type="button" data-template="concepts" aria-pressed="false">概念</button>
+        </div>
+        <div class="actions">
+          <div class="view-options" role="group" aria-label="交易日范围与图表显示">
+            <button type="button" data-days="1" aria-pressed="true">今日</button>
+            <button type="button" data-days="2" aria-pressed="false" disabled>两日</button>
+            <button type="button" data-days="3" aria-pressed="false" disabled>三日</button>
+            <button type="button" data-days="5" aria-pressed="false" disabled>五日</button>
+            <button type="button" id="price-axis-toggle" aria-label="分时坐标：零轴对称" aria-pressed="false"
+              title="普通坐标 · 切换为零轴对称（昨收为 0%）">零轴对称</button>
+            <button type="button" id="equal-weight-toggle" aria-pressed="true" title="显示或隐藏黄线（官方等权指数或同花顺领先指标）">黄线</button>
+            <button type="button" id="amount-overlay-toggle" aria-pressed="false"
+              title="在分时主图中叠加成交对比，以图表中线为成交差零轴">叠加成交对比</button>
+          </div>
+          <div class="view-options" role="group" aria-label="图格列数">
+            <button type="button" data-columns="1" aria-pressed="false">一列</button>
+            <button type="button" data-columns="2" aria-pressed="false">两列</button>
+            <button type="button" data-columns="3" aria-pressed="true">三列</button>
+            <button type="button" data-columns="4" aria-pressed="false">四列</button>
+          </div>
+          <div class="timeline">
+            <label class="sr-only" for="minute">观察时刻</label>
+            <time id="cursor-time" hidden>—</time>
+            <input id="minute" type="range" min="0" max="239" value="0" disabled>
+            <button class="text-button" type="button" id="latest" hidden>解除锁定</button>
+            <button class="text-button" type="button" id="full-session" hidden>回到全天</button>
+          </div>
+          <button type="button" class="text-button" id="reset-template">恢复默认</button>
+          <button type="button" class="add-button" id="add-instrument">添加标的</button>
+        </div>
+      </div>
+      <div id="cards" class="cards" data-columns="3"></div>
+      <div id="empty-list" class="empty-list" hidden>
+        <p>本模板还没有标的</p>
+        <button type="button" class="add-button" id="empty-add">添加标的</button>
+      </div>
+    </section>
+    <section class="market-module board-panel" id="market-flows" aria-labelledby="flows-title" hidden>
+      <header class="module-head">
+        <div><h2 id="flows-title">板块资金流</h2><p class="module-source" data-flow-source>通达信 · ELTDX · 超大单</p></div>
+        <p class="module-status" data-flow-status role="status">正在读取板块数据</p>
+      </header>
+      <div class="flow-controls">
+        <div class="view-options" role="group" aria-label="资金流分类">
+          <button type="button" data-flow-scope="industry" aria-pressed="true">一级行业</button>
+          <button type="button" data-flow-scope="concept" aria-pressed="false">概念</button>
+        </div>
+        <div class="view-options" role="group" aria-label="超大单资金口径">
+          <button type="button" data-flow-metric="main" aria-pressed="true">主力</button>
+          <button type="button" data-flow-metric="active" aria-pressed="false">主买</button>
+        </div>
+        <div class="view-options" role="group" aria-label="资金流时间口径">
+          <button type="button" data-flow-window="total" aria-pressed="true">累计</button>
+          <button type="button" data-flow-window="minute" aria-pressed="false">单分钟</button>
+        </div>
+        <label class="flow-normalized"><input type="checkbox" data-flow-normalized> 占总市值</label>
+        <button type="button" class="text-button" data-flow-sample hidden>查看分时样本</button>
+      </div>
+      <div class="module-readouts flow-clock">
+        <button type="button" class="text-button" data-flow-play aria-pressed="false">播放</button>
+        <label for="flow-minute">观察时刻</label><time id="flow-time">—</time>
+        <input id="flow-minute" type="range" min="0" max="239" value="239" disabled>
+        <button type="button" class="text-button" data-flow-latest>回到最新</button>
+      </div>
+      <div class="flow-panes">
+        <section class="flow-pane" data-flow-side="high"><h3>净流入前十</h3><canvas role="img" aria-label="净流入前十分时"></canvas><p class="module-status" data-flow-hover hidden></p><p class="module-status" data-flow-empty hidden>该时刻暂无符合条件的板块</p><ol></ol></section>
+        <section class="flow-pane" data-flow-side="low"><h3>净流出前十</h3><canvas role="img" aria-label="净流出前十分时"></canvas><p class="module-status" data-flow-hover hidden></p><p class="module-status" data-flow-empty hidden>该时刻暂无符合条件的板块</p><ol></ol></section>
+      </div>
+    </section>
+    <noscript>请启用 JavaScript 以查看分时图表。</noscript>
+    <dialog id="instrument-picker" aria-labelledby="picker-title">
+      <div class="picker-head"><h2 id="picker-title">添加标的</h2><button id="close-picker" type="button" class="icon-button" aria-label="关闭">×</button></div>
+      <label class="sr-only" for="instrument-search">搜索标的名称或代码</label>
+      <input id="instrument-search" type="search" placeholder="输入标的名称或代码" autocomplete="off">
+      <div class="templates picker-filters" role="group" aria-label="标的类别">
+        <button type="button" data-picker-kind="all" aria-pressed="true">全部</button>
+        <button type="button" data-picker-kind="indices" aria-pressed="false">宽基</button>
+        <button type="button" data-picker-kind="industries" aria-pressed="false">行业</button>
+        <button type="button" data-picker-kind="concepts" aria-pressed="false">概念</button>
+        <label class="picker-level" id="picker-level" hidden>
+          行业层级
+          <select id="instrument-level">
+            <option value="">全部</option>
+            <option value="1">一级</option>
+            <option value="2">二级</option>
+            <option value="3">三级</option>
+          </select>
+        </label>
+      </div>
+      <ul id="instrument-results" class="instrument-results"></ul>
+    </dialog>
+  </main>
+  <footer class="workspace site-footer">
+    <span>OneChart · 市场看板</span>
+    <span>仅供学习研究，不构成任何投资建议</span>
+  </footer>
+  <template id="card-template">
+    <article class="card">
+      <header class="card-heading">
+        <div class="quote-line" tabindex="0" aria-label="标的和分时读数">
+          <h2><span data-field="name"></span><small data-field="code"></small></h2>
+          <div class="price-readout"><strong data-field="price">—</strong><span data-field="return">—</span></div>
+          <div class="quote-metrics">
+            <span class="minute-amount-label" data-field="minute-amount" hidden></span>
+            <button class="session-average-label average-alert-control" type="button" data-field="session-average" hidden></button>
+            <span class="equal-weight-label" data-field="equal-weight" hidden></span>
+            <small data-field="price-source" hidden>官网补点</small><time data-field="quote-time" hidden></time>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="icon-button expand-button" data-expand aria-pressed="false">
+            <svg class="expand-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5m0-5L9 7M7 14H2V9m0 5 5-5"/></svg>
+            <svg class="collapse-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 9 7m0-5v5h5M2 14l5-5m-5 0h5v5"/></svg>
+          </button>
+          <button type="button" class="icon-button" data-remove>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="chart">
+        <div class="plot price-plot">
+          <canvas role="img" data-chart="price"></canvas>
+          <div class="axis-ticks" aria-hidden="true"></div>
+          <div class="time-ticks" aria-hidden="true"></div>
+          <span class="plot-empty" hidden>暂无分时行情</span>
+          <span class="latest-rule" aria-hidden="true" hidden></span>
+          <button class="axis-tag latest-tag" type="button" aria-label="最新价参考线" aria-pressed="true" title="切换最新价参考线" hidden></button>
+          <span class="cursor-rule" aria-hidden="true" hidden></span>
+          <span class="axis-tag cursor-tag" aria-hidden="true" hidden></span>
+          <time class="plot-time" aria-hidden="true" hidden></time>
+        </div>
+        <div class="amount-pane">
+          <div class="amount-strip" tabindex="0" aria-label="成交对比读数">
+            <h3>成交对比</h3>
+            <dl class="amount-readouts">
+              <div><dt aria-label="差额"><span class="wide-label">差额</span><span class="compact-label" aria-hidden="true">差</span></dt><dd data-field="delta">—</dd></div>
+              <div><dt aria-label="当日累计"><span class="wide-label">当日累计</span><span class="compact-label" aria-hidden="true">今</span></dt><dd data-field="today">—</dd></div>
+              <div><dt aria-label="昨同期"><span class="wide-label">昨同期</span><span class="compact-label" aria-hidden="true">昨</span></dt><dd data-field="previous">—</dd></div>
+              <div><dt aria-label="增幅"><span class="wide-label">增幅</span><span class="compact-label" aria-hidden="true">增</span></dt><dd data-field="ratio">—</dd></div>
+            </dl>
+          </div>
+          <div class="plot amount-plot">
+            <canvas role="img" data-chart="amount"></canvas>
+            <div class="axis-ticks" aria-hidden="true"></div>
+            <span class="plot-empty" hidden>暂无同刻成交差</span>
+            <span class="cursor-rule" aria-hidden="true" hidden></span>
+            <span class="axis-tag cursor-tag" aria-hidden="true" hidden></span>
+          </div>
+        </div>
+        <span class="linked-cursor" aria-hidden="true" hidden></span>
+        <div class="range-overlay" hidden>
+          <span class="range-box" aria-hidden="true"></span>
+          <span class="range-arrow" aria-hidden="true" hidden></span>
+          <span class="range-anchor range-start" aria-hidden="true" hidden></span>
+          <span class="range-anchor range-end" aria-hidden="true" hidden></span>
+          <output class="range-result" hidden><strong></strong><small></small></output>
+        </div>
+      </div>
+    </article>
+  </template>
+  <script>
+    if (location.protocol === 'file:' && !document.getElementById('preview-snapshot')) {
+      document.getElementById('data-status').textContent = '本地源码';
+      document.getElementById('file-hint').hidden = false;
+      document.querySelector('.toolbar').hidden = true;
+    }
+  </script>
+</body>
+</html>
