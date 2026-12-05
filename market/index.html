@@ -10,20 +10,6 @@
   <script src="/market/assets/2263f14acbecb37f/theme.js"></script>
   <link rel="stylesheet" href="/market/assets/2263f14acbecb37f/dashboard.css">
   <script type="module" id="dashboard-entry">
-    const tools = document.querySelector('.site-tools');
-    document.addEventListener('pointerdown', event => {
-      if (tools.open && !tools.contains(event.target)) tools.open = false;
-    });
-    tools.addEventListener('focusout', event => {
-      if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false;
-    });
-    tools.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !tools.open) return;
-      event.preventDefault();
-      tools.querySelector('summary').focus();
-      tools.open = false;
-    });
-
     if (location.protocol !== 'file:') {
       await import('/market/assets/2263f14acbecb37f/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
@@ -32,6 +18,204 @@
       await import('/market/assets/2263f14acbecb37f/dashboard.mjs');
     }
   </script>
+<!-- OneChart navigation assets -->
+<style>
+:root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
+:root[data-theme="light"] { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgYmxhY2s8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
+#onechart-site-navigation {
+  --onechart-nav-ink: var(--ink, var(--oc-ink, #edf1f4));
+  --onechart-nav-muted: var(--muted, var(--oc-muted, #a5afb9));
+  --onechart-nav-selected: var(--selected, #36434e);
+  --onechart-nav-hover: var(--field, #26303a);
+  --onechart-nav-popup: var(--popup, var(--cf-popup, #293139));
+  position: relative;
+  inset: auto;
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+#onechart-site-navigation :is(a, summary) {
+  box-sizing: border-box;
+  display: block;
+  flex: none;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  corner-shape: squircle;
+  color: var(--onechart-nav-muted);
+  background: var(--onechart-nav-item-background, transparent);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+#onechart-site-navigation summary { cursor: pointer; list-style: none; }
+#onechart-site-navigation summary::-webkit-details-marker { display: none; }
+#onechart-site-navigation .onechart-desktop-label {
+  display: inline;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+#onechart-site-navigation :is(a, summary):is(:hover, :focus-visible),
+#onechart-site-navigation details[open] > summary {
+  color: var(--onechart-nav-ink);
+  --onechart-nav-item-background: var(--onechart-nav-hover);
+}
+#onechart-site-navigation :is(a, summary):focus-visible {
+  outline: 2px solid var(--focus, var(--oc-accent, currentColor));
+  outline-offset: -2px;
+}
+#onechart-site-navigation .onechart-tools-panel {
+  box-sizing: border-box;
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-width: 9rem;
+  padding: 4px;
+  border: 1px solid var(--line, var(--oc-line, #ffffff14));
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: var(--onechart-nav-popup);
+  box-shadow: 0 0 16px var(--shadow, #0003);
+}
+#onechart-site-navigation .onechart-tools-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .875rem;
+  color: var(--onechart-nav-ink);
+}
+#onechart-site-navigation .onechart-tools-panel a:is(:hover, :focus-visible),
+#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary) {
+  color: var(--onechart-nav-ink);
+  --onechart-nav-item-background: var(--onechart-nav-selected);
+}
+#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary) {
+  font-weight: 600;
+}
+#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary):is(:hover, :focus-visible),
+#onechart-site-navigation :is(a, summary):active {
+  --onechart-nav-item-background: color-mix(in srgb, var(--onechart-nav-selected) 85%, var(--onechart-nav-ink));
+}
+@media (max-width: 900px) {
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) {
+    box-sizing: border-box;
+    grid-template-columns: 30px minmax(0, 1fr) max-content;
+    gap: 5px;
+    min-height: 60px;
+    padding: 6px 12px;
+  }
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) > :is(.brand, .site-brand) {
+    display: grid;
+    grid-area: 1 / 1;
+    place-items: center;
+    width: 30px;
+    height: 44px;
+    margin: 0;
+  }
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) > :is(.brand, .site-brand) > img {
+    display: none;
+  }
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) > :is(.brand, .site-brand)::before {
+    content: "";
+    width: 24px;
+    height: 24px;
+    background: var(--onechart-mobile-symbol) center / contain no-repeat;
+  }
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation)
+    > :is(.theme-button, .site-theme, .site-global-tools, .share-global-tools) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  #onechart-site-navigation {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    margin: 0;
+    padding: 0;
+    gap: 3px;
+  }
+  #onechart-site-navigation .onechart-desktop-label { display: none; }
+  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 7px;
+    background: transparent;
+  }
+  /* The visible highlight stays shorter than the touch target. */
+  #onechart-site-navigation > a::before, #onechart-site-navigation .onechart-tools > summary::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0;
+    z-index: -1;
+    border-radius: 8px;
+    corner-shape: squircle;
+    background: var(--onechart-nav-item-background, transparent);
+    pointer-events: none;
+  }
+  #onechart-site-navigation > a:focus-visible, #onechart-site-navigation .onechart-tools > summary:focus-visible {
+    outline: none;
+  }
+  #onechart-site-navigation > a:focus-visible::before,
+  #onechart-site-navigation .onechart-tools > summary:focus-visible::before {
+    outline: 2px solid var(--focus, var(--oc-accent, currentColor));
+    outline-offset: -2px;
+  }
+}
+@media (max-width: 420px) {
+  #onechart-site-navigation { gap: 2px; }
+  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary { padding-inline: 6px; }
+}
+@media (max-width: 374px) {
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) {
+    grid-template-columns: 28px minmax(0, 1fr) max-content;
+    column-gap: 2px;
+    padding-inline: 6px;
+  }
+  :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) > :is(.brand, .site-brand) {
+    width: 28px;
+  }
+  #onechart-site-navigation { gap: 1px; }
+  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary {
+    padding-inline: 4px;
+    font-size: .75rem;
+  }
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tools = document.querySelector('#onechart-site-navigation > .onechart-tools');
+  if (!tools) return;
+
+  document.addEventListener('pointerdown', event => {
+    if (tools.open && !tools.contains(event.target)) tools.open = false;
+  });
+  tools.addEventListener('focusout', event => {
+    if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false;
+  });
+  tools.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !tools.open) return;
+    event.preventDefault();
+    tools.querySelector('summary').focus();
+    tools.open = false;
+  });
+}, { once: true });
+</script>
+<!-- End OneChart navigation assets -->
 </head>
 <body>
   <header class="site-header">
@@ -40,15 +224,15 @@
         <img class="brand-dark" src="/market/assets/2263f14acbecb37f/onechart-lockup-horizontal-white.svg" alt="OneChart">
         <img class="brand-light" src="/market/assets/2263f14acbecb37f/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
-      <nav class="site-nav" aria-label="OneChart 功能导航">
-        <a href="#page-title" aria-current="page">市场看板</a>
-        <a href="/cashflow/">资金流</a>
-        <a href="https://onechartlab.com/macro/">离散度</a>
-        <a href="https://amv.onechartlab.com/">活跃度</a>
+      <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
+        <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
+        <a href="/cashflow/" aria-label="资金流">资金<span class="onechart-desktop-label">流</span></a>
+        <a href="https://onechartlab.com/macro/" aria-label="离散度">离散<span class="onechart-desktop-label">度</span></a>
+        <a href="https://amv.onechartlab.com/" aria-label="活跃度">活跃<span class="onechart-desktop-label">度</span></a>
         <a href="https://into.onechartlab.com/">研究</a>
-        <details class="site-tools">
+        <details class="onechart-tools">
           <summary>工具</summary>
-          <div class="site-tools-panel">
+          <div class="onechart-tools-panel">
             <a href="https://calc.onechartlab.com/">仓位计算</a>
             <a href="https://simu.onechartlab.com/">概率模拟</a>
           </div>
