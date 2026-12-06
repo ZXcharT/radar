@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>板块资金雷达 | OneChart</title>
     <meta name="description" content="观察板块资金流向、强弱变化与市场主线。">
-    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/ed742a204ca1/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/66884c1b7a68/favicon.svg">
     
     
     
@@ -24,8 +24,8 @@
             document.documentElement.style.colorScheme = theme;
         })();
     </script>
-    <script src="assets/cashflow/ed742a204ca1/theme.js"></script>
-    <script src="assets/cashflow/ed742a204ca1/search.js"></script>
+    <script src="assets/cashflow/66884c1b7a68/theme.js"></script>
+    <script src="assets/cashflow/66884c1b7a68/search.js"></script>
     <link rel="stylesheet" href="assets/tailwind.5d4ecc19b1b9.css">
     <script src="assets/vendor/vue.global.prod.3.5.18.js"></script>
     <style>
@@ -245,7 +245,7 @@
         .oc-control-label { margin-right: 10px; color: var(--oc-quiet); font-size: 9px; white-space: nowrap; }
         .oc-tab { height: 32px; padding: 0 9px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--oc-muted); font-size: 10px; white-space: nowrap; }
         .oc-tab:hover { color: var(--oc-ink); }
-        .oc-tab.is-active { border-bottom-color: var(--oc-ink); color: var(--oc-ink); font-weight: 650; }
+        .oc-tab:is(.is-active, [aria-pressed=true]) { border-bottom-color: var(--oc-ink); color: var(--oc-ink); font-weight: 650; }
         .oc-date { display: flex; align-items: baseline; gap: 8px; color: var(--oc-quiet); font-size: 9px; white-space: nowrap; }
         .oc-date select { height: 28px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--oc-line-strong); border-radius: 0; background: transparent; color: var(--oc-ink); font-size: 11px; font-weight: 620; font-variant-numeric: tabular-nums; outline: none; }
         .oc-app-notice { margin-top: 10px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--oc-error-border); background: var(--oc-error-bg); color: var(--oc-error-text); font-size: 11px; }
@@ -593,10 +593,13 @@
         .mobile-radar-only .data-row > div:nth-child(4) { font-size: 12px !important; line-height: 1.4; }
         .mobile-radar-only .rank-tag { font-size: 12px; }
     </style>
-<link rel="stylesheet" href="assets/cashflow/ed742a204ca1/ui.css">
-<link rel="stylesheet" href="assets/cashflow/ed742a204ca1/controls.css">
-<script defer src="assets/cashflow/ed742a204ca1/ui.js"></script>
+<link rel="stylesheet" href="assets/cashflow/66884c1b7a68/ui.css">
+<link rel="stylesheet" href="assets/cashflow/66884c1b7a68/controls.css">
+<script defer src="assets/cashflow/66884c1b7a68/ui.js"></script>
 <link rel="stylesheet" href="assets/share/share-core.css"><script defer src="assets/share/share-core.js"></script><script defer src="assets/share/cashflow-snapshot.js"></script>
+<link rel="stylesheet" href="assets/cashflow/66884c1b7a68/cashflow-tdx.css">
+<link rel="modulepreload" href="assets/cashflow/66884c1b7a68/charts.mjs">
+<link rel="modulepreload" href="assets/cashflow/66884c1b7a68/session.mjs">
 <!-- OneChart navigation assets -->
 <style>
 :root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
@@ -796,10 +799,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body class="oc-radar-page" data-cashflow-ui="ed742a204ca1">
+<body class="oc-radar-page" data-cashflow-ui="66884c1b7a68">
 
 <header class="site-header"><div class="site-inner">
-<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/ed742a204ca1/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/ed742a204ca1/logo-white.svg" alt="OneChart"></a>
+<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/66884c1b7a68/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/66884c1b7a68/logo-white.svg" alt="OneChart"></a>
 <nav class="site-links" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
   <a href="https://onechartlab.com/" aria-label="市场看板"><span class="onechart-desktop-label">市场</span>看板</a>
   <a href="https://onechartlab.com/cashflow/" aria-label="资金流" aria-current="page">资金<span class="onechart-desktop-label">流</span></a>
@@ -820,6 +823,137 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+<header class="cashflow-page-heading">
+    <div class="cashflow-title-group">
+        <h1>板块资金雷达</h1>
+        <div class="cashflow-source-tabs" role="tablist" aria-label="资金流来源" hidden>
+            <button type="button" id="cashflow-tab-tdx" role="tab" aria-controls="cashflow-tdx" aria-selected="false" tabindex="-1">通达信</button>
+            <button type="button" id="cashflow-tab-eastmoney" role="tab" aria-controls="cashflow-eastmoney" aria-selected="true">东财</button>
+        </div>
+    </div>
+    <div id="cashflow-eastmoney-search" class="cashflow-page-search"></div>
+    <time class="tdx-flow-date" data-tdx-session-date hidden></time>
+</header>
+<section id="cashflow-tdx" role="tabpanel" aria-labelledby="cashflow-tab-tdx" hidden>
+    <section class="tdx-flow-workspace" aria-label="盘中走势">
+        <header class="tdx-flow-toolbar">
+            <div class="tdx-flow-update">
+                <p data-tdx-status role="status"></p>
+                <details class="tdx-flow-coverage" hidden>
+                    <summary data-tdx-updated></summary>
+                    <div class="tdx-update-info">
+                        <p data-tdx-coverage></p>
+                        <p data-tdx-observation hidden></p>
+                    </div>
+                </details>
+                <button type="button" class="tdx-quiet-action tdx-flow-refresh" data-tdx-refresh>刷新数据</button>
+            </div>
+            <div class="tdx-flow-controls" role="group" aria-label="分时榜单口径">
+                <div class="tdx-options" role="group" aria-label="板块分类">
+                    <button type="button" class="oc-tab" data-tdx-option="scope" value="industry-two" aria-pressed="true">二级行业</button>
+                    <button type="button" class="oc-tab" data-tdx-option="scope" value="industry-three" aria-pressed="false">三级行业</button>
+                    <button type="button" class="oc-tab" data-tdx-option="scope" value="concept" aria-pressed="false">概念</button>
+                </div>
+                <div class="tdx-options" role="group" aria-label="资金口径">
+                    <button type="button" class="oc-tab" data-tdx-option="metric" value="main" aria-pressed="true">主力</button>
+                    <button type="button" class="oc-tab" data-tdx-option="metric" value="active" aria-pressed="false">主买</button>
+                    <button type="button" class="oc-tab" data-tdx-option="metric" value="combined" aria-pressed="false">综合</button>
+                </div>
+                <div class="tdx-options" role="group" aria-label="统计区间">
+                    <button type="button" class="oc-tab" data-tdx-option="window" value="total" aria-pressed="true">累计</button>
+                    <button type="button" class="oc-tab" data-tdx-option="window" value="minute" aria-pressed="false">单分钟</button>
+                </div>
+                <div class="tdx-options" role="group" aria-label="曲线指标">
+                    <button type="button" class="oc-tab" data-tdx-option="unit" value="amount" aria-pressed="true">净额</button>
+                    <button type="button" class="oc-tab" data-tdx-option="unit" value="turnover" aria-pressed="false">占成交</button>
+                    <button type="button" class="oc-tab" data-tdx-option="unit" value="cap" aria-pressed="false">占市值</button>
+                </div>
+            </div>
+        </header>
+        <div class="tdx-flow-charts">
+            <section data-tdx-side="in" aria-labelledby="tdx-in-title">
+                <header><h2 id="tdx-in-title">净流入前十</h2><span data-tdx-readout></span><span data-tdx-denomination></span></header>
+                <div class="tdx-flow-plot">
+                    <canvas role="img" aria-label="净流入前十分时走势"></canvas>
+                    <div data-tdx-axis aria-hidden="true"></div>
+                    <div data-tdx-ticks aria-hidden="true"></div>
+                    <div data-tdx-marks></div>
+                    <p data-tdx-empty hidden>该时刻暂无净流入板块</p>
+                </div>
+                <aside class="tdx-flow-board-list" aria-label="净流入名次">
+                    <div><span>板块</span><span data-tdx-denomination></span></div>
+                    <ol data-tdx-legend></ol>
+                </aside>
+            </section>
+            <section data-tdx-side="out" aria-labelledby="tdx-out-title">
+                <header><h2 id="tdx-out-title">净流出前十</h2><span data-tdx-readout></span><span data-tdx-denomination></span></header>
+                <div class="tdx-flow-plot">
+                    <canvas role="img" aria-label="净流出前十分时走势"></canvas>
+                    <div data-tdx-axis aria-hidden="true"></div>
+                    <div data-tdx-ticks aria-hidden="true"></div>
+                    <div data-tdx-marks></div>
+                    <p data-tdx-empty hidden>该时刻暂无净流出板块</p>
+                </div>
+                <aside class="tdx-flow-board-list" aria-label="净流出名次">
+                    <div><span>板块</span><span data-tdx-denomination></span></div>
+                    <ol data-tdx-legend></ol>
+                </aside>
+            </section>
+        </div>
+        <footer class="tdx-flow-playback">
+            <div class="tdx-timeline" data-tdx-timeline>
+                <div class="tdx-timeline-scale" aria-hidden="true">
+                    <div class="tdx-timeline-session" data-tdx-session="morning"><span>上午</span></div>
+                    <div class="tdx-timeline-session" data-tdx-session="afternoon" hidden><span>下午</span></div>
+                    <time data-tdx-time>—</time>
+                </div>
+                <label for="cashflow-tdx-minute" class="sr-only">观察时刻</label>
+                <input id="cashflow-tdx-minute" type="range" min="0" max="239" step="1" disabled>
+            </div>
+            <div class="tdx-replay-actions">
+                <button type="button" class="tdx-play-toggle" data-tdx-play aria-label="播放" title="播放" disabled>
+                    <span data-tdx-play-label aria-hidden="true">播放</span>
+                </button>
+                <button type="button" class="tdx-quiet-action" data-tdx-latest disabled>回到最新</button>
+            </div>
+        </footer>
+    </section>
+    <section class="tdx-flow-ranking">
+        <header><h2>板块资金明细</h2><p data-tdx-ranking-context></p></header>
+        <div class="tdx-flow-scroll" tabindex="0" aria-label="板块资金明细">
+            <table>
+                <thead><tr><th scope="col">板块</th>
+                    <th scope="col"><button type="button" data-tdx-sort="main">主力净额</button></th>
+                    <th scope="col"><button type="button" data-tdx-sort="active">主买净额</button></th>
+                    <th scope="col"><button type="button" data-tdx-sort="combined">综合净额</button></th>
+                    <th scope="col"><button type="button" data-tdx-sort="turnover">占成交 %</button></th>
+                    <th scope="col"><button type="button" data-tdx-sort="cap">占市值 ‰</button></th>
+                </tr></thead>
+                <tbody data-tdx-rows></tbody>
+            </table>
+        </div>
+    </section>
+    <dialog class="tdx-flow-members" aria-labelledby="cashflow-tdx-members-title">
+        <header><h2 id="cashflow-tdx-members-title"></h2><form method="dialog"><button>关闭</button></form></header>
+        <div class="tdx-member-controls" data-tdx-member-controls hidden>
+            <div class="tdx-options" role="group" aria-label="成分股指标">
+                <button type="button" class="oc-tab" data-tdx-member-metric="main" aria-pressed="true">主力净额</button>
+                <button type="button" class="oc-tab" data-tdx-member-metric="active" aria-pressed="false">主买净额</button>
+                <button type="button" class="oc-tab" data-tdx-member-metric="combined" aria-pressed="false">综合净额</button>
+            </div>
+            <div class="tdx-options" role="group" aria-label="成分股排名方向">
+                <button type="button" class="oc-tab" data-tdx-member-direction="top" aria-pressed="true">前五</button>
+                <button type="button" class="oc-tab" data-tdx-member-direction="bottom" aria-pressed="false">后五</button>
+            </div>
+        </div>
+        <p data-tdx-member-status role="status"></p>
+        <div class="tdx-flow-scroll" data-tdx-member-list hidden><table aria-label="成分股排行">
+            <thead><tr><th scope="col" class="tdx-member-rank">序号</th><th scope="col">证券</th><th scope="col" data-tdx-member-value>主力净额（亿）</th></tr></thead>
+            <tbody data-tdx-members></tbody>
+        </table></div>
+    </dialog>
+</section>
+<section id="cashflow-eastmoney" role="tabpanel" aria-labelledby="cashflow-tab-eastmoney">
 <!-- 数据加载中遮罩 -->
 <div id="loading-screen">
     <div class="spinner"></div>
@@ -828,9 +962,11 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 <div id="app" v-cloak class="oc-app relative"></div>
+</section>
+<script type="module" src="assets/cashflow/66884c1b7a68/cashflow-tdx.mjs"></script>
 
 
-<script src="assets/cashflow/ed742a204ca1/render.js"></script>
+<script src="assets/cashflow/66884c1b7a68/render.js"></script>
 <script>
     // 异步加载数据，不阻塞页面渲染
     const { createApp } = Vue;

@@ -1,0 +1,483 @@
+import { MINUTES, minuteLabel, shortDate } from './session.mjs';
+
+const lunch = MINUTES / 2;
+const minimumWindow = 12;
+const ticks = ['09:30', '10:30', '11:30 / 13:00', '14:00', '15:00'];
+export const fullSession = Object.freeze({ start: 0, end: MINUTES - 1 });
+
+export function plotBounds(width, canvas) {
+  const style = canvas?.parentElement ? getComputedStyle(canvas) : null;
+  const left = parseFloat(style?.getPropertyValue('--plot-left'));
+  const axisWidth = parseFloat(style?.getPropertyValue('--axis-width'));
+  return { left: Number.isFinite(left) ? left : 12, right: width - (Number.isFinite(axisWidth) ? axisWidth : 66) };
+}
+
+export function fullSessionTicks(width, { left, right } = plotBounds(width)) {
+  const span = right - left;
+  let labels = ticks;
+  if (span < 80) labels = [ticks[0], ticks[4]];
+  else if (span < 126) labels = [ticks[0], '11:30', ticks[4]];
+  else if (span < 216) labels = [ticks[0], ticks[2], ticks[4]];
+  return labels.map((label, i) => ({ label, at: left + span * i / (labels.length - 1) }));
+}
+
+export function slotX(width, slot, range = fullSession, { left, right } = plotBounds(width)) {
+  return left + (right - left) * (slot - range.start + .5) / (range.end - range.start + 1);
+}
+
+export function positionAt(width, x, range = fullSession, clampToRange = false, { left, right } = plotBounds(width)) {
+  const plotWidth = right - left;
+  if (plotWidth <= 0 || !Number.isFinite(x)) return null;
+  if (!clampToRange && (x < left || x >= right)) return null;
+  const position = range.start - .5 + (x - left) / plotWidth * (range.end - range.start + 1);
+  return Math.min(range.end + .5, Math.max(range.start - .5, position));
+}
+
+export function slotAt(width, x, range = fullSession, bounds) {
+  const position = positionAt(width, x, range, false, bounds);
+  return position === null ? null : Math.max(range.start, Math.min(range.end, Math.round(position)));
+}
+
+export function zoomWindow(a, b, current) {
+  const length = Math.min(current.end - current.start + 1,
+    Math.max(minimumWindow, Math.floor(Math.max(a, b)) - Math.ceil(Math.min(a, b)) + 1));
+  const start = Math.max(current.start,
+    Math.min(current.end - length + 1, Math.round((a + b - length + 1) / 2)));
+  return { start, end: start + length - 1 };
+}
+
+function boundWindow(start, length, bounds) {
+  if (length >= bounds.end - bounds.start + 1) return bounds;
+  const first = Math.max(bounds.start, Math.min(bounds.end - length + 1, Math.round(start)));
+  return { start: first, end: first + length - 1 };
+}
+
+export function panWindow(range, offset, plotWidth, bounds) {
+  const length = range.end - range.start + 1;
+  return boundWindow(range.start - offset * length / plotWidth, length, bounds);
+}
+
+export function wheelWindow(range, bounds, anchor, currentSpan, delta) {
+  const length = range.end - range.start + 1;
+  const span = Math.min(bounds.end - bounds.start + 1, Math.max(minimumWindow,
+    currentSpan * Math.exp(Math.max(-1, Math.min(1, delta * .0008)))));
+  const fraction = Math.max(0, Math.min(1, (anchor - range.start + .5) / length));
+  return { range: boundWindow(range.start + fraction * (length - span), Math.round(span), bounds), span };
+}
+
+export function chartsStyle() {
+  const css = getComputedStyle(document.documentElement);
+  const names = ['muted', 'grid', 'zero', 'price', 'price-fill', 'session-average', 'equal-weight', 'up', 'down'];
+  return Object.fromEntries(names.map(name => [name, css.getPropertyValue(`--${name}`).trim()]));
+}
+
+const priceNumber = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const comparisonNumber = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export function formatChartValue(value, unit = '', signed = false, digits = 2) {
+  if (!Number.isFinite(value)) return '—';
+  const formatter = digits === 1 ? comparisonNumber : priceNumber;
+  return `${signed && value > 0 ? '+' : ''}${formatter.format(value)}${unit}`;
+}
+
+export function amountLabel(value, signed = false, digits = 2) {
+  if (!Number.isFinite(value)) return '—';
+  const absolute = Math.abs(value);
+  const [divisor, unit] = absolute >= 1e8 ? [1e8, '亿'] : absolute >= 1e4 ? [1e4, '万'] : [1, '元'];
+  return `${signed && value > 0 ? '+' : ''}${(value / divisor).toFixed(digits)}${unit}`;
+}
+
+export function renderComparison(fields, point) {
+  fields.delta.textContent = amountLabel(point?.delta, true, 1);
+  fields.today.textContent = amountLabel(point?.today, false, 1);
+  fields.previous.textContent = amountLabel(point?.previous, false, 1);
+  fields.ratio.textContent = formatChartValue(point?.ratio, '%', true, 1);
+  for (const name of ['delta', 'ratio']) {
+    const value = point?.[name];
+    fields[name].dataset.tone = value > 0 ? 'up' : value < 0 ? 'down' : '';
+  }
+}
+
+export function chartRange(values, kind, hasPreviousClose = false, symmetric = false) {
+  const available = values.filter(Number.isFinite);
+  if (!available.length) return null;
+  const price = kind === 'price';
+  // The OneView default fits the available range. A known reference and the
+  // base of the amount bars must stay visible even when trading is one-sided.
+  if (!price || hasPreviousClose) available.push(0);
+  const low = Math.min(...available);
+  const high = Math.max(...available);
+  const span = high - low;
+  const pad = price
+    ? Math.max(span * .075, hasPreviousClose ? .08 : Math.max(low * .0008, .01))
+    : span > 0 ? span * .025 : 1;
+  if (price && hasPreviousClose && symmetric) {
+    const radius = Math.max(Math.abs(low), Math.abs(high)) + pad;
+    return { min: -radius, max: radius };
+  }
+  return { min: low - pad, max: high + pad };
+}
+
+function scaleTicks({ min, max }, count, minimum) {
+  const target = Math.max((max - min) / count, minimum);
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const step = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= target * .8) * magnitude;
+  const result = [];
+  for (let tick = Math.ceil(min / step); tick * step <= max; tick++) {
+    const value = tick * step;
+    // Keep labels away from the edges. The reference has its own label.
+    if (value - min >= (max - min) * .035 && max - value >= (max - min) * .035) result.push(value);
+  }
+  return result;
+}
+
+function stroke(ctx, x1, y1, x2, y2, color, dash = []) {
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.setLineDash(dash);
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawPriceTrace(ctx, values, range, xAt, y, top, bottom, colors, continuous = false) {
+  const segments = [];
+  let segment = null;
+  values.forEach((value, offset) => {
+    const slot = range.start + offset;
+    if (!Number.isFinite(value)) {
+      segment = null;
+      return;
+    }
+    if (!segment || !continuous && slot % lunch === 0) {
+      segment = [];
+      segments.push(segment);
+    }
+    segment.push([xAt(slot), y(value)]);
+  });
+
+  const shading = ctx.createLinearGradient(0, top, 0, bottom);
+  shading.addColorStop(0, colors['price-fill'] ?? 'transparent');
+  shading.addColorStop(1, 'transparent');
+  ctx.fillStyle = shading;
+  ctx.beginPath();
+  for (const points of segments) {
+    if (points.length < 2) continue;
+    ctx.moveTo(...points[0]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+    ctx.lineTo(points.at(-1)[0], bottom);
+    ctx.lineTo(points[0][0], bottom);
+    ctx.closePath();
+  }
+  ctx.fill();
+
+  ctx.strokeStyle = colors.price;
+  ctx.fillStyle = colors.price;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (const points of segments) {
+    const [firstX, firstY] = points[0];
+    if (points.length === 1) ctx.fillRect(firstX - 1, firstY - 1, 2, 2);
+    else {
+      ctx.moveTo(firstX, firstY);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+    }
+  }
+  ctx.stroke();
+}
+
+function drawIndicatorTrace(ctx, values, range, xAt, y, color, lineWidth = 1, continuous = false) {
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.setLineDash([]);
+  values.forEach((value, offset) => {
+    if (!Number.isFinite(value)) return;
+    const slot = range.start + offset;
+    const x = xAt(slot);
+    const at = y(value);
+    const starts = !Number.isFinite(values[offset - 1]) || !continuous && slot % MINUTES === 0;
+    const ends = !Number.isFinite(values[offset + 1]) || !continuous && (slot + 1) % MINUTES === 0;
+    if (starts && ends) ctx.fillRect(x - 1, at - 1, 2, 2);
+    else if (starts) ctx.moveTo(x, at);
+    else ctx.lineTo(x, at);
+  });
+  ctx.stroke();
+}
+
+function indicatorAt(values, start, slot) {
+  const offset = slot - start;
+  const index = Math.floor(offset);
+  const before = values[index];
+  const after = values[index + 1];
+  if (Number.isFinite(before) && Number.isFinite(after) && (start + index + 1) % MINUTES !== 0) {
+    return before + (after - before) * (offset - index);
+  }
+  const nearest = Math.round(offset);
+  return Math.abs(nearest - offset) < .2 && Number.isFinite(values[nearest]) ? values[nearest] : null;
+}
+
+function drawTurnover(ctx, points, range, xAt, plotWidth, top, bottom, colors, peak, sessionCloses) {
+  const barWidth = Math.min(plotWidth / (range.end - range.start + 1) * .74, 64, plotWidth * .055);
+  const maxHeight = (bottom - top) * .30;
+  ctx.save();
+  ctx.globalAlpha = .42;
+  points.slice(range.start, range.end + 1).forEach((point, offset) => {
+    if (!(point.amount > 0)) return;
+    const slot = range.start + offset;
+    const previousClose = slot % MINUTES === 0 ? sessionCloses[slot / MINUTES] : null;
+    const reference = point.open ?? previousClose ?? points[slot - 1]?.price;
+    ctx.fillStyle = Number.isFinite(reference) && Number.isFinite(point.price)
+      ? point.price >= reference ? colors.up : colors.down : colors.muted;
+    const barHeight = Math.max(.5, maxHeight * Math.min(1, point.amount / peak));
+    ctx.fillRect(xAt(slot) - barWidth / 2, bottom - barHeight, barWidth, barHeight);
+  });
+  ctx.restore();
+}
+
+function drawAmountBars(ctx, values, range, xAt, plotWidth, y, colors) {
+  const barWidth = plotWidth / (range.end - range.start + 1) * .78;
+  const base = y(0);
+  values.forEach((value, offset) => {
+    if (!Number.isFinite(value)) return;
+    ctx.fillStyle = value === 0 ? colors.muted : value > 0 ? colors.up : colors.down;
+    const barHeight = Math.max(.7, Math.abs(y(value) - base));
+    ctx.fillRect(xAt(range.start + offset) - barWidth / 2, value > 0 ? base - barHeight : base,
+      barWidth, barHeight);
+  });
+}
+
+function drawAmountOverlay(ctx, differences, range, xAt, { left, right, top, bottom }, colors, peak) {
+  const zero = (top + bottom) / 2;
+  const radius = peak || 1;
+  // Leave the bottom 30% of the main pane to the per-minute turnover bars.
+  const scale = (bottom - top) * .18 / radius;
+  ctx.save();
+  ctx.globalAlpha = .54;
+  stroke(ctx, left, zero, right, zero, colors.zero, [2, 3]);
+  drawAmountBars(ctx, differences, range, xAt, right - left, value => zero - Math.max(-radius, Math.min(radius, value)) * scale, colors);
+  ctx.restore();
+  return zero;
+}
+
+export function drawChart(canvas, points, previousClose, colors, range = fullSession, dates = [], symmetric = false,
+  amountOverlay = false, heldScale = null, { averages, equalWeight, sessionCloses, turnoverPoints = points, timeline, comparisons = [] } = {}) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const horizontal = plotBounds(width, canvas);
+  const { left, right: edge } = horizontal;
+  if (edge <= left || height === 0) return;
+  const xAt = slot => slotX(width, slot, range, horizontal);
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(canvas.width / width, canvas.height / height);
+  const kind = canvas.dataset.chart;
+  const isPrice = kind === 'price';
+  const firstDay = Math.floor(range.start / MINUTES);
+  const lastDay = Math.floor(range.end / MINUTES);
+  const singleDay = firstDay === lastDay;
+  const usesPercent = isPrice && (singleDay || timeline) && Number.isFinite(previousClose) && previousClose > 0;
+  const reference = usesPercent ? previousClose : null;
+  const held = heldScale?.reference === reference ? heldScale : null;
+  const top = 3;
+  const bottom = height - (isPrice ? 18 : 4);
+  const pointValue = point => isPrice ? (usesPercent ? point.percent : point.price) : point.delta;
+  const visible = points.slice(range.start, range.end + 1);
+  const values = visible.map(pointValue);
+  const visibleAverage = isPrice ? (averages?.slice(range.start, range.end + 1) ?? []).map(value =>
+    value === null || !usesPercent ? value : (value / previousClose - 1) * 100) : [];
+  const visibleEqual = usesPercent ? equalWeight?.slice(range.start % MINUTES, range.end % MINUTES + 1) ?? [] : [];
+  const comparisonLines = comparisons.map(({ values, color }) => ({ values: values.slice(range.start, range.end + 1), color }));
+  const extent = held?.extent ?? chartRange([...values, ...visibleAverage, ...visibleEqual,
+    ...comparisonLines.flatMap(line => line.values)], kind, usesPercent, symmetric);
+  const visibleTurnover = isPrice ? visible.reduce((peak, point) => Math.max(peak, point.amount ?? 0), 0) : 0;
+  const turnoverPeak = held?.turnoverPeak || visibleTurnover;
+  const differences = isPrice && amountOverlay ? visible.map(point => point.delta) : [];
+  const visibleDifference = differences.reduce((peak, value) => Number.isFinite(value) ? Math.max(peak ?? 0, Math.abs(value)) : peak, null);
+  const comparisonPeak = held?.comparisonPeak || visibleDifference;
+
+  if (!timeline && isPrice && singleDay) {
+    const noon = xAt(firstDay * MINUTES + lunch - .5);
+    if (noon > left && noon < edge) stroke(ctx, noon, top, noon, bottom, colors.zero, [2, 3]);
+  }
+  for (let day = firstDay + 1; !timeline && day <= lastDay; day++) {
+    const boundary = xAt(day * MINUTES - .5);
+    stroke(ctx, boundary, top, boundary, bottom, colors.zero, [2, 3]);
+  }
+  const timeTicks = [];
+  if (isPrice && timeline) {
+    const sections = Math.min(4, Math.max(2, Math.floor((edge - left) / 72)));
+    for (let i = 0; i <= sections; i++) {
+      const slot = Math.round(range.start + (range.end - range.start) * i / sections);
+      timeTicks.push({ label: timeline(slot), at: i === 0 ? left : i === sections ? edge : xAt(slot) });
+    }
+  } else if (isPrice && singleDay && range.end - range.start === MINUTES - 1) {
+    timeTicks.push(...fullSessionTicks(width, horizontal));
+  } else if (isPrice && singleDay) {
+    timeTicks.push({ label: minuteLabel(range.start), at: left });
+    ticks.slice(1, -1).forEach((label, i) => {
+      const at = xAt(firstDay * MINUTES + (i + 1) * 60 - .5);
+      const clearance = i === 1 ? 58 : 37;
+      if (at > left + clearance && at < edge - clearance) timeTicks.push({ label, at });
+    });
+    timeTicks.push({ label: minuteLabel(range.end), at: edge });
+  } else if (isPrice) {
+    timeTicks.push({ label: shortDate(dates[firstDay]), at: left });
+    for (let day = firstDay + 1; day < lastDay; day++) {
+      const at = xAt(day * MINUTES + (MINUTES - 1) / 2);
+      if (at - timeTicks.at(-1).at >= 44 && edge - at >= 44) timeTicks.push({ label: shortDate(dates[day]), at });
+    }
+    timeTicks.push({ label: shortDate(dates[lastDay]), at: edge });
+  }
+  const comparisonZero = visibleDifference == null ? null :
+    drawAmountOverlay(ctx, differences, range, xAt, { ...horizontal, top, bottom }, colors, comparisonPeak);
+  const axisScale = { reference, extent, turnoverPeak, comparisonPeak };
+  const hasAverage = visibleAverage.some(Number.isFinite);
+  const hasEqualWeight = visibleEqual.some(Number.isFinite);
+  const bounds = { top, bottom, left, right: edge, timeTicks, axisTicks: [], comparisonZero, axisScale, hasAverage, hasEqualWeight };
+  if (!extent) return bounds;
+
+  const { min, max } = extent;
+  const y = value => bottom - (bottom - top) * (value - min) / (max - min);
+  const axisLabel = value => {
+    if (!isPrice) return Math.abs(value) < .5 ? '0' : amountLabel(value, false, 0);
+    const rounded = Math.abs(value) < .005 ? 0 : value;
+    return `${usesPercent && rounded > 0 ? '+' : ''}${rounded.toFixed(2)}${usesPercent ? '%' : ''}`;
+  };
+  const hasReference = !isPrice || usesPercent;
+  const tickCount = isPrice ? Math.max(3, Math.round((bottom - top) / 58)) : 2;
+  let levels = scaleTicks(extent, tickCount, isPrice ? .01 : 1);
+  if (hasReference) {
+    // Reserve room for the reference label when the axis is fitted close to zero.
+    levels = levels.filter(value => Math.abs(y(value) - y(0)) >= 13);
+    levels.push(0);
+  }
+  const axisTicks = levels.map(value => {
+    const at = y(value);
+    if (value === 0 && hasReference) stroke(ctx, left, at, edge, at, colors.zero, isPrice ? [] : [2, 3]);
+    else if (isPrice) stroke(ctx, left, at, edge, at, colors.grid);
+    const label = axisLabel(value);
+    return { label: isPrice && !usesPercent && label.length > 8 ? value.toExponential(1) : label, at: Math.max(top + 2, Math.min(bottom, at)) };
+  });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, edge - left, bottom - top);
+  ctx.clip();
+  const turnover = visibleTurnover > 0;
+  if (isPrice) {
+    if (turnover) drawTurnover(ctx, turnoverPoints, range, xAt, edge - left, top, bottom, colors, turnoverPeak,
+      sessionCloses ?? { [firstDay]: reference });
+    drawPriceTrace(ctx, values, range, xAt, y, top, bottom, colors, Boolean(timeline));
+    for (const line of comparisonLines) drawIndicatorTrace(ctx, line.values, range, xAt, y, line.color, 1.1, true);
+    if (hasAverage) drawIndicatorTrace(ctx, visibleAverage, range, xAt, y, colors['session-average']);
+    if (hasEqualWeight) drawIndicatorTrace(ctx, visibleEqual, range, xAt, y, colors['equal-weight'], .9);
+  } else {
+    drawAmountBars(ctx, values, range, xAt, edge - left, y, colors);
+  }
+  ctx.restore();
+  const valueAt = pixel => max - (pixel - top) * (max - min) / (bottom - top);
+  const priceScale = isPrice ? {
+    priceAt: pixel => usesPercent ? previousClose * (1 + valueAt(pixel) / 100) : valueAt(pixel),
+    priceY: price => y(usesPercent ? (price / previousClose - 1) * 100 : price),
+  } : {};
+  const averageStart = visibleAverage.findIndex(value => Number.isFinite(value) && y(value) >= top && y(value) <= bottom);
+  const averageGeometry = hasAverage ? {
+    averageAnchor: averageStart < 0 ? null : { x: xAt(range.start + averageStart), y: y(visibleAverage[averageStart]) },
+    averageYAt(x) {
+      const slot = positionAt(width, x, range, false, horizontal);
+      const value = slot == null ? null : indicatorAt(visibleAverage, range.start, slot);
+      return value == null ? null : y(value);
+    },
+  } : {};
+  return { ...bounds, y, pointValue, axisLabel, axisTicks, turnover, labelAt: pixel => axisLabel(valueAt(pixel)),
+    ...priceScale, ...averageGeometry };
+}
+
+function chartContext(canvas, range) {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  if (width <= 0 || height < 40) return null;
+  const bounds = plotBounds(width, canvas);
+  if (bounds.right <= bounds.left) return null;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  return { ctx, ...bounds, top: 5, bottom: height - 18, x: slot => slotX(width, slot, range, bounds) };
+}
+
+export function drawSmall(canvas, series, {
+  symmetry, decimals = 1, cursor, bars = false, unit = '', tickCount, colors = chartsStyle(),
+  range = fullSession,
+} = {}) {
+  const box = chartContext(canvas, range);
+  if (!box) return;
+  const { ctx, left, right, top, bottom, x } = box;
+  const values = series.flatMap(line => line.values.filter(Number.isFinite));
+  const floor = symmetry == null ? Math.min(0, ...values) : -symmetry;
+  const ceiling = symmetry == null ? Math.max(0, ...values) : symmetry;
+  const low = floor === ceiling ? -1 : floor;
+  const high = floor === ceiling ? 1 : ceiling;
+  const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+  const levels = tickCount ? [
+    ...scaleTicks({ min: low, max: high }, tickCount, 10 ** -decimals)
+      .filter(value => Math.abs(y(value) - y(0)) >= 13), 0,
+  ] : [...new Set([high, 0, low])];
+  const axisTicks = levels.map(value => {
+    const at = y(value);
+    ctx.strokeStyle = value === 0 ? colors.zero : colors.grid;
+    ctx.beginPath(); ctx.moveTo(left, at); ctx.lineTo(right, at); ctx.stroke();
+    return { label: value.toFixed(decimals) + unit, at };
+  });
+  if (range.start < lunch && range.end >= lunch) {
+    const noon = x(lunch - .5);
+    stroke(ctx, noon, top, noon, bottom, colors.zero, [2, 3]);
+  }
+  for (const line of series) {
+    ctx.globalAlpha = line.opacity ?? 1;
+    if (bars) {
+      const width = Math.max(1, (right - left) / (range.end - range.start + 1) * .82);
+      line.values.forEach((value, slot) => {
+        if (!Number.isFinite(value)) return;
+        ctx.fillStyle = value >= 0 ? colors.up : colors.down;
+        const bar = y(value);
+        ctx.fillRect(x(slot) - width / 2, Math.min(y(0), bar), width, Math.max(.8, Math.abs(bar - y(0))));
+      });
+    } else {
+      ctx.strokeStyle = ctx.fillStyle = line.color ?? colors.price;
+      ctx.lineWidth = line.emphasized ? 2 : 1.1;
+      ctx.setLineDash(line.dash ?? []);
+      ctx.beginPath();
+      line.values.forEach((value, slot) => {
+        if (!Number.isFinite(value)) return;
+        const before = line.values[slot - 1];
+        if (slot !== MINUTES / 2 && Number.isFinite(before)) {
+          ctx.lineTo(x(slot), y(value));
+        } else {
+          ctx.moveTo(x(slot), y(value));
+          ctx.fillRect(x(slot) - 1, y(value) - 1, 2, 2);
+        }
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (Number.isInteger(cursor)) {
+    ctx.strokeStyle = colors.zero;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x(cursor), top); ctx.lineTo(x(cursor), bottom); ctx.stroke();
+  }
+  const cursorDigits = Math.max(2, decimals);
+  const labelAt = values.length ? pixel => {
+    const value = low + (bottom - pixel) / (bottom - top) * (high - low);
+    return (Math.abs(value) < .5 * 10 ** -cursorDigits ? 0 : value).toFixed(cursorDigits) + unit;
+  } : null;
+  return { left, right, top, bottom, y, axisTicks, labelAt };
+}
