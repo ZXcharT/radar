@@ -6,16 +6,16 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/f8e2123cc8472c68/onechart-symbol-black.svg">
-  <script src="/market/assets/f8e2123cc8472c68/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/f8e2123cc8472c68/dashboard.css">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/61897a4c7829b8d6/onechart-symbol-black.svg">
+  <script src="/market/assets/61897a4c7829b8d6/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/61897a4c7829b8d6/dashboard.css">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/f8e2123cc8472c68/market-modules.mjs').catch(error => {
+      await import('/market/assets/61897a4c7829b8d6/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/f8e2123cc8472c68/dashboard.mjs');
+      await import('/market/assets/61897a4c7829b8d6/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -221,8 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/f8e2123cc8472c68/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/f8e2123cc8472c68/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/61897a4c7829b8d6/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/61897a4c7829b8d6/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
