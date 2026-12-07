@@ -73,10 +73,10 @@ export async function onRequest({ request, env, waitUntil }) {
     const response = await fetch(origin + url.pathname + url.search, {
       headers, redirect: 'manual', signal: AbortSignal.timeout(7_500),
     });
-    if (response.status === 202 || response.status === 404) return status(response.status);
-    if (response.status === 429) {
+    if (response.status === 404) return status(response.status);
+    if (response.status === 202 || response.status === 429) {
       const retryAfter = response.headers.get('Retry-After');
-      return status(429, retryAfter ? { 'Retry-After': retryAfter } : {});
+      return status(response.status, retryAfter ? { 'Retry-After': retryAfter } : {});
     }
     const isJson = /^application\/json\b/i.test(response.headers.get('Content-Type') ?? '');
     if (response.status !== 304 && (response.status !== 200 || !isJson)) return status(503);
