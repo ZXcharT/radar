@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>板块资金雷达 | OneChart</title>
     <meta name="description" content="观察板块资金流向、强弱变化与市场主线。">
-    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/a3d031d7217a/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/74a8a4563bd8/favicon.svg">
     
     
     
@@ -24,10 +24,42 @@
             document.documentElement.style.colorScheme = theme;
         })();
     </script>
-    <script src="assets/cashflow/a3d031d7217a/theme.js"></script>
-    <script src="assets/cashflow/a3d031d7217a/search.js"></script>
+    <script>
+        function fetchJson(path, validator, options) {
+            const immutableDate = /^radar_data\/dates\/\d{4}-\d{2}-\d{2}\.[0-9a-f]{12}\.json$/.test(path);
+            return fetch(path, immutableDate ? { cache: 'force-cache', ...options } : options).then(function(response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + path);
+                return response.json();
+            }).then(function(data) {
+                if (validator && !validator(data)) throw new Error('Invalid JSON schema: ' + path);
+                return data;
+            });
+        }
+
+        // Start the day ranking's data requests while the page assets load.
+        const initialCashflowDay = fetchJson('radar_manifest.json', function(manifest) {
+            return manifest && manifest.schema_version === 1 && Array.isArray(manifest.AVAILABLE_DATES) &&
+                manifest.files && manifest.files.dates && manifest.LATEST_DATE &&
+                typeof manifest.files.dates[manifest.LATEST_DATE] === 'string';
+        }, { cache: 'no-store' }).then(function(manifest) {
+            const date = manifest.LATEST_DATE;
+            window._manifest = manifest;
+            window.AVAILABLE_DATES = manifest.AVAILABLE_DATES;
+            window.LATEST_DATE = date;
+            window.DATA_SOURCE = manifest.DATA_SOURCE || '';
+            return fetchJson(manifest.files.dates[date], function(records) {
+                return Array.isArray(records) && records.length > 0 && records.every(function(record) {
+                    return record && record.trade_date === date;
+                });
+            });
+        }).catch(() => null);
+    </script>
+    <script src="assets/cashflow/74a8a4563bd8/theme.js"></script>
+    <script defer src="assets/cashflow/74a8a4563bd8/search.js"></script>
     <link rel="stylesheet" href="assets/tailwind.5d4ecc19b1b9.css">
-    <script src="assets/vendor/vue.global.prod.3.5.18.js"></script>
+    <script type="module" src="assets/cashflow/74a8a4563bd8/cashflow-tdx.mjs"></script>
+    <script type="module" src="assets/cashflow/74a8a4563bd8/cashflow-eastmoney-live.mjs"></script>
+    <script defer src="assets/vendor/vue.global.prod.3.5.18.js"></script>
     <style>
         /* 数据加载动画 */
         #loading-screen {
@@ -593,16 +625,16 @@
         .mobile-radar-only .data-row > div:nth-child(4) { font-size: 12px !important; line-height: 1.4; }
         .mobile-radar-only .rank-tag { font-size: 12px; }
     </style>
-<link rel="stylesheet" href="assets/cashflow/a3d031d7217a/ui.css">
-<link rel="stylesheet" href="assets/cashflow/a3d031d7217a/controls.css">
-<script defer src="assets/cashflow/a3d031d7217a/ui.js"></script>
+<link rel="stylesheet" href="assets/cashflow/74a8a4563bd8/ui.css">
+<link rel="stylesheet" href="assets/cashflow/74a8a4563bd8/controls.css">
+<script defer src="assets/cashflow/74a8a4563bd8/ui.js"></script>
 <link rel="stylesheet" href="assets/share/share-core.css"><script defer src="assets/share/share-core.js"></script><script defer src="assets/share/cashflow-snapshot.js"></script>
-<link rel="stylesheet" href="assets/cashflow/a3d031d7217a/cashflow-tdx.css">
-<link rel="modulepreload" href="assets/cashflow/a3d031d7217a/charts.mjs">
-<link rel="modulepreload" href="assets/cashflow/a3d031d7217a/session.mjs">
-<link rel="modulepreload" href="assets/cashflow/a3d031d7217a/cashflow-eastmoney-live-data.mjs">
-<link rel="modulepreload" href="assets/cashflow/a3d031d7217a/cashflow-plot.mjs">
-<link rel="modulepreload" href="assets/cashflow/a3d031d7217a/cashflow-board-price.mjs">
+<link rel="stylesheet" href="assets/cashflow/74a8a4563bd8/cashflow-tdx.css">
+<link rel="modulepreload" href="/assets/cashflow/74a8a4563bd8/charts.mjs">
+<link rel="modulepreload" href="/assets/cashflow/74a8a4563bd8/session.mjs">
+<link rel="modulepreload" href="/assets/cashflow/74a8a4563bd8/cashflow-eastmoney-live-data.mjs">
+<link rel="modulepreload" href="/assets/cashflow/74a8a4563bd8/cashflow-plot.mjs">
+<link rel="modulepreload" href="/assets/cashflow/74a8a4563bd8/cashflow-board-price.mjs">
 <!-- OneChart navigation assets -->
 <style>
 :root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
@@ -802,10 +834,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body class="oc-radar-page" data-cashflow-ui="a3d031d7217a">
+<body class="oc-radar-page" data-cashflow-ui="74a8a4563bd8">
 
 <header class="site-header"><div class="site-inner">
-<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/a3d031d7217a/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/a3d031d7217a/logo-white.svg" alt="OneChart"></a>
+<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/74a8a4563bd8/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/74a8a4563bd8/logo-white.svg" alt="OneChart"></a>
 <nav class="site-links" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
   <a href="https://onechartlab.com/" aria-label="市场看板"><span class="onechart-desktop-label">市场</span>看板</a>
   <a href="https://onechartlab.com/cashflow/" aria-label="资金流" aria-current="page">资金<span class="onechart-desktop-label">流</span></a>
@@ -1115,16 +1147,10 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="app" v-cloak class="oc-app relative"></div>
 </section>
 </section>
-<script type="module" src="assets/cashflow/a3d031d7217a/cashflow-tdx.mjs"></script>
-<script type="module" src="assets/cashflow/a3d031d7217a/cashflow-eastmoney-live.mjs"></script>
-
-
-<script src="assets/cashflow/a3d031d7217a/render.js"></script>
+<script defer src="assets/cashflow/74a8a4563bd8/render.js" id="cashflow-render"></script>
 <script>
-    // 异步加载数据，不阻塞页面渲染
-    const { createApp } = Vue;
-    
     function initApp() {
+        const { createApp } = Vue;
         window.CashflowApp = createApp({
         render: window.CashflowRender,
         data() {
@@ -1488,7 +1514,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Cache identity is the dated content reference, not only the day.
                     const refreshDates=[...new Set([...Object.keys(this.recordsByDate),this.selectedDate])]
                         .filter(date=>window._manifest.files.dates[date]);
-                    await Promise.all([this.ensureRankHistory(),...refreshDates.map(date=>this.loadDateRecords(date))]);
+                    const updates = refreshDates.map(date => this.loadDateRecords(date));
+                    if (this.rankHistoryMap || this.rankHistoryPromise || this.modalData || this.expandedCal ||
+                        (this.activeTab === 'RankChange' && this.rankChangeDays > 3)) updates.push(this.ensureRankHistory());
+                    await Promise.all(updates);
                     this.updateCheckFailed=false;this.updateClock=Date.now();
                     const newRef=window._manifest.files.constituents_by_date?.[observed];
                     const changed=newRef!==oldRef || JSON.stringify(oldStatus)!==JSON.stringify(window._manifest.detail_status?.dates?.[observed]);
@@ -1984,17 +2013,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, {});
     }
 
-    function fetchJson(path, validator, options) {
-        const immutableDate = /^radar_data\/dates\/\d{4}-\d{2}-\d{2}\.[0-9a-f]{12}\.json$/.test(path);
-        return fetch(path, immutableDate ? {cache: 'force-cache', ...options} : options).then(function(response) {
-            if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + path);
-            return response.json();
-        }).then(function(data) {
-            if (validator && !validator(data)) throw new Error('Invalid JSON schema: ' + path);
-            return data;
-        });
-    }
-
     function isLegacyPayload(data) {
         return data && Array.isArray(data.RADAR_DATA) && data.RADAR_DATA.length > 0 &&
             Array.isArray(data.AVAILABLE_DATES) && data.AVAILABLE_DATES.length > 0 &&
@@ -2024,36 +2042,27 @@ document.addEventListener('DOMContentLoaded', () => {
             '<button class="loading-error-retry" onclick="location.reload()">重新加载</button>';
     }
 
-    fetchJson('radar_manifest.json', function(manifest) {
-        return manifest && manifest.schema_version === 1 && Array.isArray(manifest.AVAILABLE_DATES) &&
-            manifest.files && manifest.files.dates && manifest.LATEST_DATE &&
-            typeof manifest.files.dates[manifest.LATEST_DATE] === 'string';
-    }, { cache: 'no-store' }).then(function(manifest) {
-        window._manifest = manifest;
-        window.AVAILABLE_DATES = manifest.AVAILABLE_DATES;
-        window.LATEST_DATE = manifest.LATEST_DATE;
-        window.DATA_SOURCE = manifest.DATA_SOURCE || '';
-        return fetchJson(manifest.files.dates[manifest.LATEST_DATE], function(records) {
-            return Array.isArray(records) && records.length > 0 && records.every(function(record) {
-                return record && record.trade_date === manifest.LATEST_DATE;
-            });
-        });
-    }).then(function(records) {
-        window.RADAR_DATA = records;
-        window._initialRecordsByDate = {};
-        window._initialRecordsByDate[window.LATEST_DATE] = records;
-        window._initialDateDocumentRefs = { [window.LATEST_DATE]: window._manifest.files.dates[window.LATEST_DATE] };
-        document.getElementById('loading-screen').style.display = 'none';
-        document.getElementById('app').style.display = '';
-        initApp();
-    }).catch(function(protocolError) {
-        requestLegacyFallback().then(function(data) {
-            window._initialRecordsByDate = groupRecordsByDate(data.RADAR_DATA);
-            document.getElementById('loading-screen').style.display = 'none';
-            document.getElementById('app').style.display = '';
+    const cashflowRenderScript = document.getElementById('cashflow-render');
+    cashflowRenderScript.addEventListener('load', async function() {
+        try {
+            if (!window.CashflowRender) throw new Error('页面脚本加载失败');
+            const records = await initialCashflowDay;
+            if (records) {
+                const date = window.LATEST_DATE;
+                window.RADAR_DATA = records;
+                window._initialRecordsByDate = { [date]: records };
+                window._initialDateDocumentRefs = { [date]: window._manifest.files.dates[date] };
+            } else {
+                const data = await requestLegacyFallback();
+                window._initialRecordsByDate = groupRecordsByDate(data.RADAR_DATA);
+            }
             initApp();
-        }).catch(showLoadFailure);
-    });
+            document.getElementById('loading-screen').style.display = 'none';
+        } catch (error) {
+            showLoadFailure(error);
+        }
+    }, { once: true });
+    cashflowRenderScript.addEventListener('error', () => showLoadFailure(new Error('页面脚本加载失败')), { once: true });
 </script>
 </body>
 </html>
