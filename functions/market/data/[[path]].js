@@ -74,8 +74,9 @@ export async function onRequest({ request, env, waitUntil }) {
       headers, redirect: 'manual', signal: AbortSignal.timeout(7_500),
     });
     if (response.status === 404) return status(response.status);
-    if (response.status === 202 || response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After');
+    const retryAfter = response.headers.get('Retry-After');
+    if (response.status === 202 || response.status === 429 || response.status === 503 && retryAfter &&
+        url.pathname.startsWith(prefix + 'metric-tdx-member')) {
       return status(response.status, retryAfter ? { 'Retry-After': retryAfter } : {});
     }
     const isJson = /^application\/json\b/i.test(response.headers.get('Content-Type') ?? '');
