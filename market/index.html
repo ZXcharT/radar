@@ -6,16 +6,16 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/3bd805284ca8a4b2/onechart-symbol-black.svg">
-  <script src="/market/assets/3bd805284ca8a4b2/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/3bd805284ca8a4b2/dashboard.css">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/e5337ce412836c0e/onechart-symbol-black.svg">
+  <script src="/market/assets/e5337ce412836c0e/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/e5337ce412836c0e/dashboard.css">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/3bd805284ca8a4b2/market-modules.mjs').catch(error => {
+      await import('/market/assets/e5337ce412836c0e/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/3bd805284ca8a4b2/dashboard.mjs');
+      await import('/market/assets/e5337ce412836c0e/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -221,8 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/3bd805284ca8a4b2/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/3bd805284ca8a4b2/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/e5337ce412836c0e/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/e5337ce412836c0e/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
@@ -353,45 +353,73 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </header>
       <p id="file-hint" class="empty-list" hidden>请打开本地交互预览查看图表。通过 HTTP 服务打开此源码可接入分时数据。</p>
-      <div class="toolbar">
-        <div class="templates" role="group" aria-label="观察模板">
-          <button type="button" data-template="indices" aria-pressed="true">宽基</button>
-          <button type="button" data-template="industries" aria-pressed="false">行业</button>
-          <button type="button" data-template="concepts" aria-pressed="false">概念</button>
-        </div>
+      <div class="toolbar" role="group" aria-label="同屏对比工具">
         <div class="actions">
-          <div class="view-options" role="group" aria-label="交易日范围与图表显示">
+          <div class="view-options watchlist-instruments" role="group" aria-label="标的选择与管理">
+            <div class="templates" role="group" aria-label="观察模板">
+              <button type="button" data-template="indices" aria-pressed="true">宽基</button>
+              <button type="button" data-template="industries" aria-pressed="false">行业</button>
+              <button type="button" data-template="concepts" aria-pressed="false">概念</button>
+            </div>
+            <div class="watchlist-search">
+              <label class="sr-only" for="instrument-search">搜索标的名称或代码</label>
+              <input id="instrument-search" type="search" placeholder="搜索标的" autocomplete="off" aria-controls="instrument-picker">
+              <div id="instrument-picker" role="region" aria-label="可添加的标的" hidden>
+                <div class="templates picker-filters" role="group" aria-label="标的类别">
+                  <button type="button" data-picker-kind="all" aria-pressed="true">全部</button>
+                  <button type="button" data-picker-kind="indices" aria-pressed="false">宽基</button>
+                  <button type="button" data-picker-kind="industries" aria-pressed="false">行业</button>
+                  <button type="button" data-picker-kind="concepts" aria-pressed="false">概念</button>
+                  <label class="picker-level" id="picker-level" hidden>
+                    行业层级
+                    <select id="instrument-level">
+                      <option value="">全部</option>
+                      <option value="1">一级</option>
+                      <option value="2">二级</option>
+                      <option value="3">三级</option>
+                    </select>
+                  </label>
+                </div>
+                <ul id="instrument-results" class="instrument-results"></ul>
+              </div>
+            </div>
+            <button type="button" class="text-button" id="reset-template" title="恢复当前模板的默认标的和顺序">恢复默认</button>
+          </div>
+          <div class="view-options" role="group" aria-label="时间范围">
             <button type="button" data-days="1" aria-pressed="true">今日</button>
             <button type="button" data-days="2" aria-pressed="false" disabled>两日</button>
             <button type="button" data-days="3" aria-pressed="false" disabled>三日</button>
             <button type="button" data-days="5" aria-pressed="false" disabled>五日</button>
+            <div class="timeline">
+              <label class="sr-only" for="minute">观察时刻</label>
+              <input id="minute" type="range" min="0" max="239" value="0" disabled>
+              <button class="text-button" type="button" id="full-session" hidden>回到全天</button>
+            </div>
+          </div>
+          <div class="view-options" role="group" aria-label="主图显示">
+            <span class="watchlist-tool-label" aria-hidden="true">主图</span>
+            <button type="button" id="equal-weight-toggle" aria-pressed="true" title="显示或隐藏黄线（官方等权指数或同花顺领先指标）">黄线</button>
             <button type="button" id="price-axis-toggle" aria-label="分时坐标：零轴对称" aria-pressed="false"
               title="普通坐标 · 切换为零轴对称（昨收为 0%）">零轴对称</button>
-            <button type="button" id="equal-weight-toggle" aria-pressed="true" title="显示或隐藏黄线（官方等权指数或同花顺领先指标）">黄线</button>
-            <button type="button" id="amount-overlay-toggle" aria-pressed="false"
-              title="在分时主图中叠加成交对比，以图表中线为成交差零轴">叠加成交对比</button>
           </div>
-          <div class="view-options" role="group" aria-label="图格列数">
+          <div class="view-options" role="group" aria-label="副图指标与叠加">
+            <span class="watchlist-tool-label" aria-hidden="true">副图</span>
+            <button type="button" data-subplot="amount" aria-pressed="true">成交对比</button>
+            <button type="button" data-subplot="macd" aria-pressed="false" title="分时 MACD（12、26、9）">MACD</button>
+            <button type="button" id="subplot-overlay-toggle" aria-pressed="false" aria-label="叠加所选指标">叠加</button>
+          </div>
+          <div class="view-options watchlist-columns" role="group" aria-label="图格列数">
             <button type="button" data-columns="1" aria-pressed="false">一列</button>
             <button type="button" data-columns="2" aria-pressed="false">两列</button>
             <button type="button" data-columns="3" aria-pressed="true">三列</button>
             <button type="button" data-columns="4" aria-pressed="false">四列</button>
           </div>
-          <div class="timeline">
-            <label class="sr-only" for="minute">观察时刻</label>
-            <time id="cursor-time" hidden>—</time>
-            <input id="minute" type="range" min="0" max="239" value="0" disabled>
-            <button class="text-button" type="button" id="latest" hidden>解除锁定</button>
-            <button class="text-button" type="button" id="full-session" hidden>回到全天</button>
-          </div>
-          <button type="button" class="text-button" id="reset-template">恢复默认</button>
-          <button type="button" class="add-button" id="add-instrument">添加标的</button>
         </div>
       </div>
       <div id="cards" class="cards" data-columns="3"></div>
       <div id="empty-list" class="empty-list" hidden>
         <p>本模板还没有标的</p>
-        <button type="button" class="add-button" id="empty-add">添加标的</button>
+        <button type="button" class="add-button" id="empty-add">搜索标的</button>
       </div>
     </section>
     <section class="market-module board-panel" id="market-flows" aria-labelledby="flows-title" hidden>
@@ -427,27 +455,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     </section>
     <noscript>请启用 JavaScript 以查看分时图表。</noscript>
-    <dialog id="instrument-picker" aria-labelledby="picker-title">
-      <div class="picker-head"><h2 id="picker-title">添加标的</h2><button id="close-picker" type="button" class="icon-button" aria-label="关闭">×</button></div>
-      <label class="sr-only" for="instrument-search">搜索标的名称或代码</label>
-      <input id="instrument-search" type="search" placeholder="输入标的名称或代码" autocomplete="off">
-      <div class="templates picker-filters" role="group" aria-label="标的类别">
-        <button type="button" data-picker-kind="all" aria-pressed="true">全部</button>
-        <button type="button" data-picker-kind="indices" aria-pressed="false">宽基</button>
-        <button type="button" data-picker-kind="industries" aria-pressed="false">行业</button>
-        <button type="button" data-picker-kind="concepts" aria-pressed="false">概念</button>
-        <label class="picker-level" id="picker-level" hidden>
-          行业层级
-          <select id="instrument-level">
-            <option value="">全部</option>
-            <option value="1">一级</option>
-            <option value="2">二级</option>
-            <option value="3">三级</option>
-          </select>
-        </label>
-      </div>
-      <ul id="instrument-results" class="instrument-results"></ul>
-    </dialog>
   </main>
   <footer class="workspace site-footer">
     <span>OneChart · 市场看板</span>
@@ -491,13 +498,20 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="amount-pane">
           <div class="amount-strip" tabindex="0" aria-label="成交对比读数">
             <h3>成交对比</h3>
-            <dl class="amount-readouts">
+            <dl class="amount-readouts" data-amount-summary>
               <div><dt aria-label="差额"><span class="wide-label">差额</span><span class="compact-label" aria-hidden="true">差</span></dt><dd data-field="delta">—</dd></div>
-              <div><dt aria-label="当日累计"><span class="wide-label">当日累计</span><span class="compact-label" aria-hidden="true">今</span></dt><dd data-field="today">—</dd></div>
-              <div><dt aria-label="昨同期"><span class="wide-label">昨同期</span><span class="compact-label" aria-hidden="true">昨</span></dt><dd data-field="previous">—</dd></div>
+              <div><dt class="subplot-line-a" aria-label="当日累计"><span class="wide-label">当日累计</span><span class="compact-label" aria-hidden="true">今</span></dt><dd data-field="today">—</dd></div>
+              <div><dt class="subplot-line-b" aria-label="昨同期"><span class="wide-label">昨同期</span><span class="compact-label" aria-hidden="true">昨</span></dt><dd data-field="previous">—</dd></div>
               <div><dt aria-label="增幅"><span class="wide-label">增幅</span><span class="compact-label" aria-hidden="true">增</span></dt><dd data-field="ratio">—</dd></div>
             </dl>
+            <dl class="amount-readouts" data-macd-summary hidden>
+              <div class="macd-line"><dt class="subplot-line-a">DIF</dt><dd data-field="dif">—</dd></div>
+              <div class="macd-line"><dt class="subplot-line-b">DEA</dt><dd data-field="dea">—</dd></div>
+              <div><dt>柱</dt><dd data-field="histogram">—</dd></div>
+            </dl>
           </div>
+          <button type="button" class="amount-axis-toggle" data-amount-axis-toggle aria-label="显示差额刻度"
+            aria-pressed="false" title="切换为差额刻度" hidden>总额</button>
           <div class="plot amount-plot">
             <canvas role="img" data-chart="amount"></canvas>
             <div class="axis-ticks" aria-hidden="true"></div>
