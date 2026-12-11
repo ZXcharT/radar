@@ -25,7 +25,9 @@ function cashflowCacheKey(url) {
   if (!pooled.test(query.get('pool') ?? '')) return null;
   let ttl;
   if (pathname === `${prefix}metric-tdx-flow.json` || pathname === `${prefix}metric-tdx-flow-index.json`) {
-    if (query.size !== 1) return null;
+    const full = pathname === `${prefix}metric-tdx-flow.json`;
+    const variant = full && (query.get('wire') === '1' || query.get('view') === '1');
+    if (query.size !== (variant ? 2 : 1)) return null;
     ttl = 8;
   } else if (pathname === `${prefix}metric-tdx-flow-minute.json`) {
     const slot = query.get('slot');
