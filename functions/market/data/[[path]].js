@@ -1,5 +1,5 @@
 const prefix = '/market/data/';
-const route = /^(?:(?:(?:industries|concepts)\/)?session-(?:today-v1|(?:previous|history)\/(?:\d{4}-\d{2}-\d{2}|latest))|equal-weight-v1|metric-(?:market|basis|limits|overseas|board-price|eastmoney-flow|tdx-flow(?:-index|-minute)?|tdx-member(?:s|-quotes|-minute)))\.json$/;
+const route = /^(?:(?:(?:industries|concepts)\/)?session-(?:today-v1|(?:previous|history)\/(?:\d{4}-\d{2}-\d{2}|latest))|equal-weight-v1|daily-v1|metric-(?:market|basis|limits|overseas|board-price|eastmoney-flow|tdx-flow(?:-index|-minute)?|tdx-member(?:s|-quotes|-minute)))\.json$/;
 const responseHeaders = ['Content-Type', 'Content-Encoding', 'Cache-Control', 'ETag', 'Vary'];
 const pooled = /^(?:industry-two|industry-three|concept)$/;
 const versioned = /^(?:legacy|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
