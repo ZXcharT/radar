@@ -74,7 +74,8 @@
   outline: 2px solid var(--focus, var(--oc-accent, currentColor));
   outline-offset: -2px;
 }
-#onechart-site-navigation .onechart-tools-panel {
+#onechart-site-navigation > details { position: relative; flex: none; }
+#onechart-site-navigation > details > div {
   box-sizing: border-box;
   position: absolute;
   inset-block-start: calc(100% + 6px);
@@ -88,22 +89,26 @@
   background: var(--onechart-nav-popup);
   box-shadow: 0 0 16px var(--shadow, #0003);
 }
-#onechart-site-navigation .onechart-tools-panel a {
+#onechart-site-navigation .onechart-activity-panel {
+  inset-inline-end: 50%;
+  transform: translateX(50%);
+}
+#onechart-site-navigation > details a {
   display: flex;
   align-items: center;
   min-height: 44px;
   font-size: .875rem;
   color: var(--onechart-nav-ink);
 }
-#onechart-site-navigation .onechart-tools-panel a:is(:hover, :focus-visible),
-#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary) {
+#onechart-site-navigation > details a:is(:hover, :focus-visible),
+#onechart-site-navigation :is([aria-current="page"], details[data-current] > summary) {
   color: var(--onechart-nav-ink);
   --onechart-nav-item-background: var(--onechart-nav-selected);
 }
-#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary) {
+#onechart-site-navigation :is([aria-current="page"], details[data-current] > summary) {
   font-weight: 600;
 }
-#onechart-site-navigation :is([aria-current="page"], .onechart-tools[data-current] > summary):is(:hover, :focus-visible),
+#onechart-site-navigation :is([aria-current="page"], details[data-current] > summary):is(:hover, :focus-visible),
 #onechart-site-navigation :is(a, summary):active {
   --onechart-nav-item-background: color-mix(in srgb, var(--onechart-nav-selected) 85%, var(--onechart-nav-ink));
 }
@@ -147,7 +152,7 @@
     gap: 3px;
   }
   #onechart-site-navigation .onechart-desktop-label { display: none; }
-  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary {
+  #onechart-site-navigation > a, #onechart-site-navigation details > summary {
     position: relative;
     isolation: isolate;
     display: flex;
@@ -157,7 +162,7 @@
     background: transparent;
   }
   /* The visible highlight stays shorter than the touch target. */
-  #onechart-site-navigation > a::before, #onechart-site-navigation .onechart-tools > summary::before {
+  #onechart-site-navigation > a::before, #onechart-site-navigation details > summary::before {
     content: "";
     position: absolute;
     inset: 8px 0;
@@ -167,18 +172,18 @@
     background: var(--onechart-nav-item-background, transparent);
     pointer-events: none;
   }
-  #onechart-site-navigation > a:focus-visible, #onechart-site-navigation .onechart-tools > summary:focus-visible {
+  #onechart-site-navigation > a:focus-visible, #onechart-site-navigation details > summary:focus-visible {
     outline: none;
   }
   #onechart-site-navigation > a:focus-visible::before,
-  #onechart-site-navigation .onechart-tools > summary:focus-visible::before {
+  #onechart-site-navigation details > summary:focus-visible::before {
     outline: 2px solid var(--focus, var(--oc-accent, currentColor));
     outline-offset: -2px;
   }
 }
 @media (max-width: 420px) {
   #onechart-site-navigation { gap: 2px; }
-  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary { padding-inline: 6px; }
+  #onechart-site-navigation > a, #onechart-site-navigation details > summary { padding-inline: 6px; }
 }
 @media (max-width: 374px) {
   :is(.header-inner, .site-header-inner, .site-inner):has(> #onechart-site-navigation) {
@@ -190,7 +195,7 @@
     width: 28px;
   }
   #onechart-site-navigation { gap: 1px; }
-  #onechart-site-navigation > a, #onechart-site-navigation .onechart-tools > summary {
+  #onechart-site-navigation > a, #onechart-site-navigation details > summary {
     padding-inline: 4px;
     font-size: .75rem;
   }
@@ -198,21 +203,40 @@
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const tools = document.querySelector('#onechart-site-navigation > .onechart-tools');
-  if (!tools) return;
+  const menus = [...document.querySelectorAll('#onechart-site-navigation > details')];
+  if (!menus.length) return;
 
-  document.addEventListener('pointerdown', event => {
-    if (tools.open && !tools.contains(event.target)) tools.open = false;
-  });
-  tools.addEventListener('focusout', event => {
-    if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false;
-  });
-  tools.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !tools.open) return;
+  function closeOutside(target) {
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(target)) menu.open = false;
+    }
+  }
+  document.addEventListener('pointerdown', event => closeOutside(event.target));
+  document.addEventListener('focusin', event => closeOutside(event.target));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const menu = menus.find(item => item.open);
+    if (!menu) return;
     event.preventDefault();
-    tools.querySelector('summary').focus();
-    tools.open = false;
+    menu.open = false;
+    menu.querySelector('summary').focus();
   });
+
+  for (const menu of menus) {
+    // Also enforce exclusivity in browsers without grouped details support.
+    menu.addEventListener('toggle', () => {
+      if (menu.open) closeOutside(menu);
+    });
+    const links = [...menu.querySelectorAll('a')];
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      menu.open = true;
+      const index = links.indexOf(event.target);
+      const next = event.key === 'ArrowDown' ? (index + 1) % links.length : index <= 0 ? links.length - 1 : index - 1;
+      links[next].focus();
+    });
+  }
 }, { once: true });
 </script>
 <!-- End OneChart navigation assets -->
@@ -224,13 +248,19 @@ document.addEventListener('DOMContentLoaded', () => {
         <img class="brand-dark" src="/market/assets/ff44c4c2703c06d9/onechart-lockup-horizontal-white.svg" alt="OneChart">
         <img class="brand-light" src="/market/assets/ff44c4c2703c06d9/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
-      <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
+      <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
         <a href="/cashflow/" aria-label="资金流">资金<span class="onechart-desktop-label">流</span></a>
         <a href="https://onechartlab.com/macro/" aria-label="离散度">离散<span class="onechart-desktop-label">度</span></a>
-        <a href="https://amv.onechartlab.com/" aria-label="活跃度">活跃<span class="onechart-desktop-label">度</span></a>
+        <details class="onechart-activity" name="onechart-navigation">
+          <summary aria-label="活跃度">活跃<span class="onechart-desktop-label">度</span></summary>
+          <div class="onechart-activity-panel">
+            <a href="https://amv.onechartlab.com/">活跃度</a>
+            <a href="https://amv.onechartlab.com/insights/">板块洞察</a>
+          </div>
+        </details>
         <a href="https://into.onechartlab.com/">研究</a>
-        <details class="onechart-tools">
+        <details class="onechart-tools" name="onechart-navigation">
           <summary>工具</summary>
           <div class="onechart-tools-panel">
             <a href="https://calc.onechartlab.com/">仓位计算</a>
