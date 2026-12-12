@@ -6,16 +6,16 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/821d79e7d455cb9e/onechart-symbol-black.svg">
-  <script src="/market/assets/821d79e7d455cb9e/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/821d79e7d455cb9e/dashboard.css">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/f81df59636ef58eb/onechart-symbol-black.svg">
+  <script src="/market/assets/f81df59636ef58eb/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/f81df59636ef58eb/dashboard.css">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/821d79e7d455cb9e/market-modules.mjs').catch(error => {
+      await import('/market/assets/f81df59636ef58eb/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/821d79e7d455cb9e/dashboard.mjs');
+      await import('/market/assets/f81df59636ef58eb/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -217,12 +217,12 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body data-daily-quotes>
+<body data-daily-quotes data-etf-quotes data-average-stock>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/821d79e7d455cb9e/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/821d79e7d455cb9e/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/f81df59636ef58eb/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/f81df59636ef58eb/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="3">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
@@ -259,15 +259,27 @@ document.addEventListener('DOMContentLoaded', () => {
       <section class="market-module" id="market-overview" aria-labelledby="overview-title">
         <header class="module-head overview-head">
           <div class="quote-line overview-quote">
-            <h2 id="overview-title">中证全指 <small>000985</small></h2>
+            <h2 id="overview-title" title="中证全指 000985">中证全指 <small>000985</small></h2>
             <div class="price-readout">
               <strong data-overview-price>—</strong><span data-overview-return>—</span>
-              <span class="minute-amount-label" data-overview-amount hidden></span>
-              <button class="session-average-label average-alert-control" type="button" data-overview-average hidden></button>
             </div>
           </div>
-          <p class="module-status" data-overview-date role="status">读取中</p>
-          <button type="button" class="text-button" data-overview-reset hidden>回到全天</button>
+          <div class="overview-details">
+            <div class="quote-metrics">
+              <span class="minute-amount-label" data-overview-amount hidden></span>
+              <button class="session-average-label average-alert-control" type="button" data-overview-average hidden></button>
+              <button class="comparison-line-toggle" type="button" data-overview-average-stock aria-pressed="true"
+                title="TDX · 平均股价 880003&#10;偏重反映高价股的走势。" hidden>平均股价 <span></span></button>
+            </div>
+            <p class="module-status" data-overview-date role="status">读取中</p>
+          </div>
+          <div class="overview-actions">
+            <button type="button" class="text-button" data-overview-reset hidden>回到全天</button>
+            <div class="chart-mode-toggle" data-overview-mode-toggle role="group" aria-label="图表级别" hidden>
+              <button type="button" data-chart-mode="intraday" aria-pressed="true" aria-label="分时" title="分时">分</button>
+              <button type="button" data-chart-mode="daily" aria-pressed="false" aria-label="日K" title="日K">日</button>
+            </div>
+          </div>
         </header>
         <div class="chart overview-chart">
           <div class="plot overview-plot">
@@ -275,6 +287,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="axis-ticks" aria-hidden="true"></div>
             <div class="time-ticks" aria-hidden="true"></div>
             <span class="plot-empty" data-overview-empty hidden>暂无分时行情</span>
+          </div>
+        </div>
+        <div class="chart overview-chart" data-overview-daily hidden>
+          <div class="plot overview-plot">
+            <canvas role="img" data-chart="price" aria-label="中证全指日K"></canvas>
+            <p class="daily-readout" data-overview-daily-readout hidden></p>
+            <div class="axis-ticks" aria-hidden="true"></div>
+            <div class="time-ticks" aria-hidden="true"></div>
+            <span class="plot-empty" data-overview-daily-empty role="status">正在读取日K…</span>
           </div>
         </div>
         <div data-overview-comparison></div>
@@ -360,6 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <button type="button" data-template="indices" aria-pressed="true">宽基</button>
               <button type="button" data-template="industries" aria-pressed="false">行业</button>
               <button type="button" data-template="concepts" aria-pressed="false">概念</button>
+              <button type="button" data-template="etfs" data-etf-quotes aria-pressed="false" hidden>ETF</button>
             </div>
             <div class="watchlist-search">
               <label class="sr-only" for="instrument-search">搜索标的名称或代码</label>
@@ -370,6 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <button type="button" data-picker-kind="indices" aria-pressed="false">宽基</button>
                   <button type="button" data-picker-kind="industries" aria-pressed="false">行业</button>
                   <button type="button" data-picker-kind="concepts" aria-pressed="false">概念</button>
+                  <button type="button" data-picker-kind="etfs" data-etf-quotes aria-pressed="false" hidden>ETF</button>
                   <label class="picker-level" id="picker-level" hidden>
                     行业层级
                     <select id="instrument-level">
@@ -385,16 +408,11 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <button type="button" class="text-button" id="reset-template" title="恢复当前模板的默认标的和顺序">恢复默认</button>
           </div>
-          <div id="watchlist-chart-mode" class="view-options" role="group" aria-label="行情图形" hidden>
-            <button type="button" data-chart-mode="minute" aria-pressed="true">分时</button>
-            <button type="button" data-chart-mode="daily" aria-pressed="false">日K</button>
+          <div id="watchlist-chart-mode" class="chart-mode-toggle" role="group" aria-label="图表级别" hidden>
+            <button type="button" data-chart-mode="intraday" aria-pressed="true" aria-label="分时" title="分时">分</button>
+            <button type="button" data-chart-mode="daily" aria-pressed="false" aria-label="日K" title="日K">日</button>
           </div>
-          <div class="view-options" role="group" aria-label="日K区间与副图" data-daily-controls>
-            <button type="button" class="text-button" id="full-daily-range" hidden>恢复区间</button>
-            <span class="watchlist-tool-label" aria-hidden="true">副图</span>
-            <button type="button" data-daily-indicator="turnover" aria-pressed="false">成交量/额</button>
-            <button type="button" data-daily-indicator="macd" aria-pressed="false" title="日K MACD（12、26、9）">MACD</button>
-          </div>
+          <button type="button" class="text-button" id="full-daily-range" data-daily-controls hidden>恢复区间</button>
           <div class="view-options" role="group" aria-label="时间范围" data-intraday-controls>
             <button type="button" data-days="1" aria-pressed="true">今日</button>
             <button type="button" data-days="2" aria-pressed="false" disabled>两日</button>
@@ -406,11 +424,18 @@ document.addEventListener('DOMContentLoaded', () => {
               <button class="text-button" type="button" id="full-session" hidden>回到全天</button>
             </div>
           </div>
-          <div class="view-options" role="group" aria-label="主图显示" data-intraday-controls>
+          <div class="view-options" role="group" aria-label="主图显示">
             <span class="watchlist-tool-label" aria-hidden="true">主图</span>
-            <button type="button" id="equal-weight-toggle" aria-pressed="true" title="显示或隐藏黄线（官方等权指数或同花顺领先指标）">黄线</button>
-            <button type="button" id="price-axis-toggle" aria-label="分时坐标：零轴对称" aria-pressed="false"
+            <button type="button" id="watchlist-average-toggle" aria-pressed="true" data-intraday-controls
+              title="显示或隐藏主图分时均线">均线</button>
+            <button type="button" id="watchlist-turnover-toggle" aria-pressed="true"
+              title="显示或隐藏主图成交量或成交额">成交</button>
+            <button type="button" id="price-axis-toggle" aria-label="分时坐标：零轴对称" aria-pressed="false" data-intraday-controls
               title="普通坐标 · 切换为零轴对称（昨收为 0%）">零轴对称</button>
+          </div>
+          <div class="view-options" role="group" aria-label="日K副图指标" data-daily-controls>
+            <span class="watchlist-tool-label" aria-hidden="true">副图</span>
+            <button type="button" id="daily-macd-toggle" aria-pressed="false" title="日K MACD（12、26、9）">MACD</button>
           </div>
           <div class="view-options" role="group" aria-label="副图指标与叠加" data-intraday-controls>
             <span class="watchlist-tool-label" aria-hidden="true">副图</span>
@@ -479,8 +504,9 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="quote-metrics">
             <span class="minute-amount-label" data-field="minute-amount" hidden></span>
             <button class="session-average-label average-alert-control" type="button" data-field="session-average" hidden></button>
-            <span class="equal-weight-label" data-field="equal-weight" hidden></span>
+            <button class="comparison-line-toggle" type="button" data-field="equal-weight" aria-pressed="true" hidden>黄线 <span data-field="equal-weight-value" hidden></span></button>
             <small data-field="price-source" hidden>官网补点</small><time data-field="quote-time" hidden></time>
+            <span class="history-coverage" data-field="history-coverage" hidden></span>
           </div>
         </div>
         <div class="card-actions">
@@ -496,6 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="chart">
         <div class="plot price-plot">
           <canvas role="img" data-chart="price"></canvas>
+          <p class="daily-readout" data-field="daily-readout" hidden></p>
           <div class="axis-ticks" aria-hidden="true"></div>
           <div class="time-ticks" aria-hidden="true"></div>
           <span class="plot-empty" hidden>暂无分时行情</span>
@@ -530,21 +557,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="axis-tag cursor-tag" aria-hidden="true" hidden></span>
           </div>
         </div>
-        <div class="daily-subplot" data-daily-pane="turnover" hidden>
-          <div class="amount-strip">
-            <h3 data-field="daily-turnover-label">成交量</h3>
-            <dl class="amount-readouts">
-              <div><dt class="sr-only">数值</dt><dd data-field="daily-turnover">—</dd></div>
-            </dl>
-          </div>
-          <div class="plot">
-            <canvas role="img" data-chart="daily-turnover"></canvas>
-            <div class="axis-ticks" aria-hidden="true"></div>
-            <span class="plot-empty" hidden>暂无成交数据</span>
-            <span class="cursor-rule" aria-hidden="true" hidden></span>
-            <span class="axis-tag cursor-tag" aria-hidden="true" hidden></span>
-          </div>
-        </div>
         <div class="daily-subplot" data-daily-pane="macd" hidden>
           <div class="amount-strip">
             <h3>MACD</h3>
@@ -571,8 +583,6 @@ document.addEventListener('DOMContentLoaded', () => {
           <output class="range-result" hidden><strong></strong><small></small></output>
         </div>
       </div>
-      <p class="history-coverage" data-field="history-coverage" hidden></p>
-      <p class="daily-readout" data-field="daily-readout" hidden></p>
     </article>
   </template>
   <script>
