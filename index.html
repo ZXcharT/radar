@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>板块资金雷达 | OneChart</title>
     <meta name="description" content="观察板块资金流向、强弱变化与市场主线。">
-    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/2729629352df/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/948eb6b74e01/favicon.svg">
     
     
     
@@ -72,17 +72,17 @@
         }).then(visibleEastmoneyRecords).catch(() => null);
         window._cashflowLatestDay = initialCashflowDay;
 
-        const eastmoneyBoardPolicy = import(new URL("assets/cashflow/2729629352df/cashflow-eastmoney-live-data.mjs", document.baseURI));
+        const eastmoneyBoardPolicy = import(new URL("assets/cashflow/948eb6b74e01/cashflow-eastmoney-live-data.mjs", document.baseURI));
         async function visibleEastmoneyRecords(records) {
             const { eastmoneyBoardVisible } = await eastmoneyBoardPolicy;
             return records.filter(record => eastmoneyBoardVisible(record.ts_code));
         }
     </script>
-    <script defer src="assets/cashflow/2729629352df/theme.js"></script>
-    <script defer src="assets/cashflow/2729629352df/search.js"></script>
+    <script defer src="assets/cashflow/948eb6b74e01/theme.js"></script>
+    <script defer src="assets/cashflow/948eb6b74e01/search.js"></script>
     <link rel="stylesheet" href="assets/tailwind.5d4ecc19b1b9.css">
-    <script type="module" src="assets/cashflow/2729629352df/cashflow-tdx.mjs"></script>
-    <script type="module" src="assets/cashflow/2729629352df/cashflow-eastmoney-live.mjs"></script>
+    <script type="module" src="assets/cashflow/948eb6b74e01/cashflow-tdx.mjs"></script>
+    <script type="module" src="assets/cashflow/948eb6b74e01/cashflow-eastmoney-live.mjs"></script>
     <script defer src="assets/vendor/vue.global.prod.3.5.18.js"></script>
     <style>
         /* 数据加载动画 */
@@ -649,16 +649,16 @@
         .mobile-radar-only .data-row > div:nth-child(4) { font-size: 12px !important; line-height: 1.4; }
         .mobile-radar-only .rank-tag { font-size: 12px; }
     </style>
-<link rel="stylesheet" href="assets/cashflow/2729629352df/ui.css">
-<link rel="stylesheet" href="assets/cashflow/2729629352df/controls.css">
-<script defer src="assets/cashflow/2729629352df/ui.js"></script>
+<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/ui.css">
+<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/controls.css">
+<script defer src="assets/cashflow/948eb6b74e01/ui.js"></script>
 <link rel="stylesheet" href="assets/share/share-core.css"><script defer src="assets/share/share-core.js"></script><script defer src="assets/share/cashflow-snapshot.js"></script>
-<link rel="stylesheet" href="assets/cashflow/2729629352df/cashflow-tdx.css">
-<link rel="modulepreload" href="/assets/cashflow/2729629352df/charts.mjs">
-<link rel="modulepreload" href="/assets/cashflow/2729629352df/session.mjs">
-<link rel="modulepreload" href="/assets/cashflow/2729629352df/cashflow-eastmoney-live-data.mjs">
-<link rel="modulepreload" href="/assets/cashflow/2729629352df/cashflow-plot.mjs">
-<link rel="modulepreload" href="/assets/cashflow/2729629352df/cashflow-board-price.mjs">
+<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/cashflow-tdx.css">
+<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/charts.mjs">
+<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/session.mjs">
+<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-eastmoney-live-data.mjs">
+<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-plot.mjs">
+<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-board-price.mjs">
 <!-- OneChart navigation assets -->
 <style>
 :root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
@@ -882,10 +882,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body class="oc-radar-page" data-cashflow-ui="2729629352df">
+<body class="oc-radar-page" data-cashflow-ui="948eb6b74e01">
 
 <header class="site-header"><div class="site-inner">
-<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/2729629352df/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/2729629352df/logo-white.svg" alt="OneChart"></a>
+<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/948eb6b74e01/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/948eb6b74e01/logo-white.svg" alt="OneChart"></a>
 <nav class="site-links" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
   <a href="https://onechartlab.com/" aria-label="市场看板"><span class="onechart-desktop-label">市场</span>看板</a>
   <a href="https://onechartlab.com/cashflow/" aria-label="资金流" aria-current="page">资金<span class="onechart-desktop-label">流</span></a>
@@ -1201,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="app" v-cloak class="oc-app relative"></div>
 </section>
 </section>
-<script defer src="assets/cashflow/2729629352df/render.js" id="cashflow-render"></script>
+<script defer src="assets/cashflow/948eb6b74e01/render.js" id="cashflow-render"></script>
 <script>
     function initApp() {
         const { createApp } = Vue;
@@ -1242,6 +1242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 constituentManifest: null,
                 constituentDocuments: {},
                 constituentDetail: null,
+                intradayMembers: null,
                 constituentMetric: 'pct_change',
                 constituentDirection: 'top',
                 constituentLoadState: 'idle',
@@ -1272,13 +1273,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.closeAllCalendars();
             };
             panel?.addEventListener('eastmoney-select-scope', this.selectLiveScope);
-            this.updateTick=()=>{this.updateClock=Date.now();if(!document.hidden)this.pollUpdates();};
+            this.updateTick=()=>{
+                this.updateClock=Date.now();
+                if(!document.hidden) {
+                    this.pollUpdates();
+                    this.refreshIntradayMembers();
+                }
+            };
             this.updateTimer=setInterval(this.updateTick,60000);
             this.updateVisible=()=>{if(!document.hidden)this.updateTick();};
             document.addEventListener('visibilitychange',this.updateVisible);
             window.addEventListener('focus',this.updateVisible);
         },
         beforeUnmount() {
+            this.clearIntradayMembers();
             document.querySelector('#cashflow-eastmoney')?.removeEventListener('eastmoney-select-scope', this.selectLiveScope);
             clearInterval(this.updateTimer);document.removeEventListener('visibilitychange',this.updateVisible);
             window.removeEventListener('focus',this.updateVisible);
@@ -1400,14 +1408,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 let defKey = this.activeTab === 'Amount' ? 'Amount_Raw_BN' : this.activeTab + '_Score';
                 return this.applySort(list, 'bot', defKey, 'asc');
             },
-            constituentMetrics() { return [{id:'pct_change',name:'涨跌幅',unit:'%'},{id:'main_net_amount',name:'主力净额',unit:'亿元'},{id:'active_buy_net_amount',name:'主买净额',unit:'亿元'}]; },
-            constituentMetricEntry() { return this.constituentDetail && this.constituentDetail.metrics ? this.constituentDetail.metrics[this.constituentMetric] : null; },
+            constituentMetrics() {
+                const metrics=[{id:'pct_change',name:'涨跌幅',unit:'%'},{id:'main_net_amount',name:'主力净额',unit:'亿元'}];
+                if(!this.intradayMembers?.active) metrics.push({id:'active_buy_net_amount',name:'主买净额',unit:'亿元'});
+                return metrics;
+            },
+            constituentMetricEntry() {
+                const source=this.intradayMembers?.active ? this.intradayMembers : this.constituentDetail;
+                return source?.metrics?.[this.constituentMetric];
+            },
             constituentLimited() { return !!(this.constituentMetricEntry && this.constituentMetricEntry.status==='available_limited_sample'); },
             constituentRows() { var metric=this.constituentMetricEntry; return metric && (metric.status==='available' || metric.status==='available_limited_sample') ? (metric[this.constituentDirection] || []) : []; },
             constituentMetricUnit() { var metric=this.constituentMetrics.find(function(item){ return item.id===this.constituentMetric; }.bind(this)); return metric ? metric.unit : ''; },
             constituentDateLabel() { return (this.chartSelectedDate || this.selectedDate || '').replaceAll('-', '.'); },
             constituentNotice() {
                 const metric=this.constituentMetricEntry, coverage=metric?.coverage;
+                const state=this.intradayMembers;
+                if(state?.active) {
+                    if(!metric) return '';
+                    const times=metric.first===metric.last ? metric.last : metric.first+'–'+metric.last;
+                    const sample=(metric.sample_size<metric.expected?'部分样本 ':'有效样本 ')+metric.sample_size+' / '+metric.expected+' 只';
+                    const status=metric.stale?' · 更新暂缺':metric.delay>0?' · 延迟 '+metric.delay+' 分钟':'';
+                    return state.date.slice(5)+' '+times+status+' · '+sample;
+                }
                 if(!metric || coverage?.state==='unavailable')return '';
                 if(!coverage)return metric.sample_size ? '有效样本 '+metric.sample_size+' 只' : '';
                 if(coverage.expected===null)return '部分样本 · 已核实 '+metric.sample_size+' 只，成员资格未齐';
@@ -1417,6 +1440,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return text;
             },
             constituentStatus() {
+                if(this.intradayMembers?.active) {
+                    if(this.constituentMetricEntry) return '';
+                    return this.intradayMembers.request ? '正在读取东财盘中成分股…' : '该指标暂无当日盘中报价，可切换至日线查看。';
+                }
                 if(this.constituentLoadState==='pending')return this.detailPendingText(this.memberDate());
                 if (this.constituentLoadState==='loading') return '正在读取该板块的个股排行…';
                 if (this.constituentLoadState==='error') return '个股排行加载失败，板块主数据不受影响。';
@@ -1600,7 +1627,7 @@ document.addEventListener('DOMContentLoaded', () => {
             detailBeforeEnter(el) { el.inert = false; },
             detailBeforeLeave(el) { el.inert = true; },
             detailAfterLeave() { dispatchEvent(new Event('cashflow-detail-closed')); },
-            memberDate() { return this.chartSelectedDate || this.selectedDate; },
+            memberDate() { return this.chartSelectedDate || this.intradayMembers?.dailyDate || this.selectedDate; },
             sectorCodes(row, date) {
                 const doc = this.memberDocuments[date || this.memberDate()];
                 return row && doc && doc.members[row.ts_code] || [];
@@ -1720,6 +1747,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             },
             async toggleChartDate(dateStr) {
+                this.clearIntradayMembers();
                 if (this.chartSelectedDate === dateStr) {
                     this.chartSelectedDate = null;
                     if (this.modalData) this.loadConstituentRanking(this.modalData);
@@ -1811,17 +1839,74 @@ document.addEventListener('DOMContentLoaded', () => {
                     detail: { code: board.ts_code.split('.')[0], name: this.cleanName(board.index_name), amount: board.Amount_Raw_BN, direction }
                 }));
             },
-            async findIntradayMemberBoard(code, observationDate) {
+            async findIntradayMemberBoard(code, observationDate, live=false) {
                 const files = window._manifest?.files;
                 const published = this.availableDatesList.filter(date => date <= observationDate);
+                // Live constituents do not depend on the daily membership publication.
+                // Use the already loaded board for the separate daily section.
+                if(live) {
+                    const latest=published[0];
+                    const board=this.recordsByDate[latest]?.find(record => record.ts_code===code+'.DC');
+                    if(board) return {board,date:latest};
+                }
                 const date = published.find(date => files?.constituents_by_date?.[date]) ?? published[0];
                 if (!date) return null;
                 const rows = files?.dates?.[date] ? await this.loadDateRecords(date) : this.recordsByDate[date];
                 const board = rows?.find(record => record.ts_code === code + '.DC');
                 return board ? { board, date } : null;
             },
-            async openModal(sectorObj, direction, observationDate) {
+            clearIntradayMembers() {
+                this.intradayMembers?.request?.abort();
+                this.intradayMembers=null;
+            },
+            selectMemberSource(active) {
+                const state=this.intradayMembers;
+                if(!state?.live || state.active===active) return;
+                state.active=active;
+                if(active) {
+                    if(this.constituentMetric==='active_buy_net_amount') this.constituentMetric='pct_change';
+                    this.refreshIntradayMembers();
+                } else {
+                    state.request?.abort();
+                    state.request=null;
+                }
+            },
+            async refreshIntradayMembers() {
+                const state=this.intradayMembers;
+                if(!state?.active || state.request || document.hidden) return;
+                const clock=new Date(Date.now()+8*3600_000).toISOString();
+                if(clock.slice(0,10)!==state.date) {
+                    for(const metric of Object.values(state.metrics)) metric.stale=true;
+                    return;
+                }
+                const time=clock.slice(11,16);
+                const closedAt=time>'15:30'?'15:00':time>'11:45' && time<'13:00'?'11:30':null;
+                if(closedAt && state.metrics.pct_change?.last>=closedAt && state.metrics.main_net_amount?.last>=closedAt) return;
+                const request=new AbortController();
+                state.request=request;
+                let fresh={};
+                try {
+                    const {readEastmoneyMembers}=await eastmoneyBoardPolicy;
+                    fresh=await readEastmoneyMembers({code:state.code,date:state.date,signal:request.signal});
+                } catch { /* The next visible update retries independently of the daily shards. */ }
+                if(request.signal.aborted || state!==this.intradayMembers) return;
+                state.request=null;
+                for(const key of ['pct_change','main_net_amount']) {
+                    const previous=state.metrics[key], next=fresh[key];
+                    if(previous && (!next || next.last<previous.last ||
+                        (previous.sample_size===previous.expected && next.sample_size<next.expected))) {
+                        previous.stale=true;
+                    } else if(next) state.metrics[key]=next;
+                }
+            },
+            async openModal(sectorObj, direction, observationDate, intraday) {
+                this.clearIntradayMembers();
                 this.modalData=sectorObj;
+                if(intraday) {
+                    this.intradayMembers={...intraday,dailyDate:observationDate,active:intraday.live,metrics:{},request:null};
+                    this.constituentMetric='pct_change';
+                    this.refreshIntradayMembers();
+                }
                 this.constituentDirection=direction==='bottom'?'bottom':'top';
                 this.constituentDetail=null; this.constituentLoadState='loading';
                 this.modalActiveTab=this.activeTab==='RankChange'?this.rankChangeMetric:this.activeTab;
@@ -1837,7 +1922,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const target=(this.recordsByDate[date] || []).find(row => row.index_name===name);
                 if(target) this.openModal(target,undefined,date);
             },
-            closeModal() { this.modalData = null; this.constituentDetail = null; this.constituentLoadState = 'idle'; this.constituentRequestToken += 1; },
+            closeModal() { this.clearIntradayMembers(); this.modalData = null; this.constituentDetail = null; this.constituentLoadState = 'idle'; this.constituentRequestToken += 1; },
             formatConstituentValue(value) {
                 if (!Number.isFinite(value)) return '--';
                 var suffix = this.constituentMetric === 'pct_change' ? '%' : ' 亿';
