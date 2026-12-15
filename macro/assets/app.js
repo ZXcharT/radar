@@ -424,7 +424,8 @@ function setupChartInteraction(){
 }
 
 async function init(){
-  const state=await fetch("state.json").then(response=>response.json());
+  const state=await (window.DispersionDataStore?.readBundle?.('main') ??
+    fetch("state.json",{cache:"no-store"}).then(response=>response.json()));
   const manifest=state.current.manifest;
   data=await fetch(manifest.series_path).then(response=>response.json());
   trimToPublicStart();defaultZoom=computeDefaultZoom();zoom={...defaultZoom};setStableBaseFromZoom();computeCommonAxisRange();
