@@ -20,6 +20,35 @@ function originFor(value) {
   return null;
 }
 
+// Share just the fixed public dashboard aggregates. Never cache arbitrary ticker lists,
+// progress probes, accounts, user preferences, exports or incomplete snapshots.
+function dashboardKey(url) {
+  const route = url.pathname.slice(prefix.length);
+  const q = url.searchParams;
+  const day = q.get('date');
+  const validDay = value => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
+  if (!validDay(day)) return null;
+  if (route === 'session-today-v1.json') {
+    if (q.size !== 2 || q.get('ids') !== 'tdx:880003') return null;
+  } else if (route === 'metric-limits.json') {
+    if (q.size !== 2 || !['up','down','broken'].includes(q.get('pool'))) return null;
+  } else if (route === 'metric-basis.json') {
+    if (q.size !== 2 || !validDay(q.get('previousDate')) || q.get('previousDate') >= day) return null;
+  } else return null;
+  const key = new URL(url);
+  key.searchParams.sort();
+  // Epoch in the internal key keeps a late write out of the next window, even at midnight.
+  key.searchParams.set('_window', String(Math.floor(Date.now() / 2000)));
+  return { request: new Request(key), ttl: 2, accepts(data) {
+    if (data?.date !== day || data.pending || data.stale || data.sample || data.refreshing) return false;
+    if (route === 'metric-limits.json') return data.pools?.[q.get('pool')]?.complete === true;
+    if (route === 'metric-basis.json') return data.previousDate === q.get('previousDate') &&
+      ['IF', 'IH', 'IC', 'IM'].every(id => data.products?.[id]?.values?.some(Number.isFinite));
+    return data.schema === 'onechart-market-session-v1' && data.instruments?.length === 1 &&
+      data.instruments[0]?.id === 'tdx:880003' && data.instruments[0].current?.length > 0;
+  } };
+}
+
 function cashflowCacheKey(url) {
   const { pathname, searchParams: query } = url;
   if (!pooled.test(query.get('pool') ?? '')) return null;
@@ -64,12 +93,12 @@ export async function onRequest({ request, env, waitUntil }) {
     headers.set('CF-Access-Client-Id', env.MARKET_DATA_ACCESS_ID);
     headers.set('CF-Access-Client-Secret', env.MARKET_DATA_ACCESS_SECRET);
   }
-  // Only explicitly public board aggregates may bypass origin on an edge hit.
-  const cache = env.MARKET_CASHFLOW_EDGE_CACHE === '1' && globalThis.caches?.default;
-  const key = cache && cashflowCacheKey(url);
+  const cache = globalThis.caches?.default;
+  const key = cache && ((env.MARKET_CASHFLOW_EDGE_CACHE === '1' && cashflowCacheKey(url)) ||
+    (env.MARKET_DASHBOARD_EDGE_CACHE === '1' && dashboardKey(url)));
   if (key) {
     const hit = await cache.match(key.request).catch(() => undefined);
-    if (hit) return cashflowClientResponse(hit.body, hit.headers, ifNoneMatch);
+    if (hit?.status === 200) return cashflowClientResponse(hit.body, hit.headers, ifNoneMatch);
   } else if (ifNoneMatch) headers.set('If-None-Match', ifNoneMatch);
   try {
     const response = await fetch(origin + url.pathname + url.search, {
@@ -77,8 +106,7 @@ export async function onRequest({ request, env, waitUntil }) {
     });
     if (response.status === 404) return status(response.status);
     const retryAfter = response.headers.get('Retry-After');
-    if (response.status === 202 || response.status === 429 || response.status === 503 && retryAfter &&
-        url.pathname.startsWith(prefix + 'metric-tdx-member')) {
+    if (response.status === 202 || response.status === 429 || response.status === 503 && retryAfter) {
       return status(response.status, retryAfter ? { 'Retry-After': retryAfter } : {});
     }
     const isJson = /^application\/json\b/i.test(response.headers.get('Content-Type') ?? '');
@@ -90,7 +118,18 @@ export async function onRequest({ request, env, waitUntil }) {
     if (key && response.status === 200) {
       const sharedHeaders = new Headers(outputHeaders);
       sharedHeaders.set('Cache-Control', `public, max-age=${key.ttl}`);
-      const store = cache.put(key.request, new Response(response.clone().body, { headers: sharedHeaders })).catch(() => {});
+      const store = (async () => {
+        if (key.accepts) {
+          if (!outputHeaders.has('ETag') || response.headers.has('Set-Cookie') ||
+              /no-store/i.test(outputHeaders.get('Cache-Control') ?? '')) return;
+          const copy = response.clone();
+          const body = await copy.arrayBuffer();
+          if (!key.accepts(JSON.parse(new TextDecoder().decode(body)))) return;
+          await cache.put(key.request, new Response(body, { headers: sharedHeaders }));
+        } else {
+          await cache.put(key.request, new Response(response.clone().body, { headers: sharedHeaders }));
+        }
+      })().catch(() => {});
       if (waitUntil) waitUntil(store);
       else await store;
       return cashflowClientResponse(response.body, outputHeaders, ifNoneMatch);

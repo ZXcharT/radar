@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>板块资金雷达 | OneChart</title>
     <meta name="description" content="观察板块资金流向、强弱变化与市场主线。">
-    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/948eb6b74e01/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/7b690a87013e/favicon.svg">
     
     
     
@@ -72,17 +72,17 @@
         }).then(visibleEastmoneyRecords).catch(() => null);
         window._cashflowLatestDay = initialCashflowDay;
 
-        const eastmoneyBoardPolicy = import(new URL("assets/cashflow/948eb6b74e01/cashflow-eastmoney-live-data.mjs", document.baseURI));
+        const eastmoneyBoardPolicy = import(new URL("assets/cashflow/7b690a87013e/cashflow-eastmoney-live-data.mjs", document.baseURI));
         async function visibleEastmoneyRecords(records) {
             const { eastmoneyBoardVisible } = await eastmoneyBoardPolicy;
             return records.filter(record => eastmoneyBoardVisible(record.ts_code));
         }
     </script>
-    <script defer src="assets/cashflow/948eb6b74e01/theme.js"></script>
-    <script defer src="assets/cashflow/948eb6b74e01/search.js"></script>
+    <script defer src="assets/cashflow/7b690a87013e/theme.js"></script>
+    <script defer src="assets/cashflow/7b690a87013e/search.js"></script>
     <link rel="stylesheet" href="assets/tailwind.5d4ecc19b1b9.css">
-    <script type="module" src="assets/cashflow/948eb6b74e01/cashflow-tdx.mjs"></script>
-    <script type="module" src="assets/cashflow/948eb6b74e01/cashflow-eastmoney-live.mjs"></script>
+    <script type="module" src="assets/cashflow/7b690a87013e/cashflow-tdx.mjs"></script>
+    <script type="module" src="assets/cashflow/7b690a87013e/cashflow-eastmoney-live.mjs"></script>
     <script defer src="assets/vendor/vue.global.prod.3.5.18.js"></script>
     <style>
         /* 数据加载动画 */
@@ -649,16 +649,16 @@
         .mobile-radar-only .data-row > div:nth-child(4) { font-size: 12px !important; line-height: 1.4; }
         .mobile-radar-only .rank-tag { font-size: 12px; }
     </style>
-<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/ui.css">
-<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/controls.css">
-<script defer src="assets/cashflow/948eb6b74e01/ui.js"></script>
+<link rel="stylesheet" href="assets/cashflow/7b690a87013e/ui.css">
+<link rel="stylesheet" href="assets/cashflow/7b690a87013e/controls.css">
+<script defer src="assets/cashflow/7b690a87013e/ui.js"></script>
 <link rel="stylesheet" href="assets/share/share-core.css"><script defer src="assets/share/share-core.js"></script><script defer src="assets/share/cashflow-snapshot.js"></script>
-<link rel="stylesheet" href="assets/cashflow/948eb6b74e01/cashflow-tdx.css">
-<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/charts.mjs">
-<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/session.mjs">
-<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-eastmoney-live-data.mjs">
-<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-plot.mjs">
-<link rel="modulepreload" href="/assets/cashflow/948eb6b74e01/cashflow-board-price.mjs">
+<link rel="stylesheet" href="assets/cashflow/7b690a87013e/cashflow-tdx.css">
+<link rel="modulepreload" href="/assets/cashflow/7b690a87013e/charts.mjs">
+<link rel="modulepreload" href="/assets/cashflow/7b690a87013e/session.mjs">
+<link rel="modulepreload" href="/assets/cashflow/7b690a87013e/cashflow-eastmoney-live-data.mjs">
+<link rel="modulepreload" href="/assets/cashflow/7b690a87013e/cashflow-plot.mjs">
+<link rel="modulepreload" href="/assets/cashflow/7b690a87013e/cashflow-board-price.mjs">
 <!-- OneChart navigation assets -->
 <style>
 :root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
@@ -882,10 +882,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body class="oc-radar-page" data-cashflow-ui="948eb6b74e01">
+<body class="oc-radar-page" data-cashflow-ui="7b690a87013e">
 
 <header class="site-header"><div class="site-inner">
-<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/948eb6b74e01/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/948eb6b74e01/logo-white.svg" alt="OneChart"></a>
+<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/7b690a87013e/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/7b690a87013e/logo-white.svg" alt="OneChart"></a>
 <nav class="site-links" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
   <a href="https://onechartlab.com/" aria-label="市场看板"><span class="onechart-desktop-label">市场</span>看板</a>
   <a href="https://onechartlab.com/cashflow/" aria-label="资金流" aria-current="page">资金<span class="onechart-desktop-label">流</span></a>
@@ -1201,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="app" v-cloak class="oc-app relative"></div>
 </section>
 </section>
-<script defer src="assets/cashflow/948eb6b74e01/render.js" id="cashflow-render"></script>
+<script defer src="assets/cashflow/7b690a87013e/render.js" id="cashflow-render"></script>
 <script>
     function initApp() {
         const { createApp } = Vue;
