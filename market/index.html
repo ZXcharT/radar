@@ -6,25 +6,25 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/2563e6213476cc83/onechart-symbol-black.svg">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/market-modules.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/charts.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/session.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/chart-gestures.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/price-alerts.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/market-quotes.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/overseas-market.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/dashboard.mjs">
-  <link rel="modulepreload" href="/market/assets/2563e6213476cc83/catalog.mjs">
-  <script src="/market/assets/2563e6213476cc83/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/2563e6213476cc83/dashboard.css" fetchpriority="high">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/cff6a95167aa350a/onechart-symbol-black.svg">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/market-modules.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/charts.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/session.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/chart-gestures.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/price-alerts.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/market-quotes.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/overseas-market.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/dashboard.mjs">
+  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/catalog.mjs">
+  <script src="/market/assets/cff6a95167aa350a/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/cff6a95167aa350a/dashboard.css" fetchpriority="high">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/2563e6213476cc83/market-modules.mjs').catch(error => {
+      await import('/market/assets/cff6a95167aa350a/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/2563e6213476cc83/dashboard.mjs');
+      await import('/market/assets/cff6a95167aa350a/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/2563e6213476cc83/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/2563e6213476cc83/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/cff6a95167aa350a/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/cff6a95167aa350a/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
@@ -396,6 +396,35 @@ document.addEventListener('DOMContentLoaded', () => {
     <section class="market-module board-panel" id="market-basis" aria-labelledby="basis-title" hidden>
       <header class="module-head basis-heading">
         <h2 id="basis-title">股指期货基差</h2>
+        <details class="basis-rule">
+          <summary><span class="sr-only">选约口径，当前为</span><span data-rule-label>成交主力</span></summary>
+          <div class="basis-options" role="group" aria-label="四个品种统一选约">
+            <button type="button" data-basis-rule="volume" aria-pressed="true">
+              <strong>成交主力</strong><span>当日累计成交量最大，看交易活跃度</span>
+            </button>
+            <button type="button" data-basis-rule="openInterest" aria-pressed="false">
+              <strong>持仓主力</strong><span>当前持仓量最大，看未平仓规模</span>
+            </button>
+            <button type="button" data-basis-rule="near" aria-pressed="false">
+              <strong>近月合约</strong><span>到期日最近，看临近交割的基差</span>
+            </button>
+            <p>各品种分别选主力，当月合约在交割日仍可入选。并列时看另一项指标。盘中连续 3 分钟领先才切换，收盘按完整行情确认。</p>
+          </div>
+        </details>
+        <div class="basis-meta">
+          <span data-basis-time hidden></span>
+          <span data-basis-delivery hidden></span>
+        </div>
+        <div class="basis-tools">
+          <div class="basis-switch" role="group" aria-label="基差分时交易日数" title="按各交易日分别选约，分隔线表示换日">
+            <button type="button" data-basis-days="1" aria-pressed="true">当日</button>
+            <button type="button" data-basis-days="2" aria-pressed="false">2日</button>
+            <button type="button" data-basis-days="3" aria-pressed="false">3日</button>
+            <button type="button" data-basis-days="5" aria-pressed="false">5日</button>
+          </div>
+          <button type="button" class="basis-overlay" data-basis-overlay aria-pressed="false"
+            title="现货指数相对各日昨收的涨跌幅，与基差共用零线，独立缩放。右轴只读基差点数。">叠加指数</button>
+        </div>
         <div class="basis-switch" role="group" aria-label="基差图显示模式">
           <button type="button" data-basis-mode="change" aria-pressed="true">较昨变化</button>
           <button type="button" data-basis-mode="values" aria-pressed="false">当日基差</button>
