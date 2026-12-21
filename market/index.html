@@ -6,25 +6,25 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/cff6a95167aa350a/onechart-symbol-black.svg">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/market-modules.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/charts.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/session.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/chart-gestures.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/price-alerts.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/market-quotes.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/overseas-market.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/dashboard.mjs">
-  <link rel="modulepreload" href="/market/assets/cff6a95167aa350a/catalog.mjs">
-  <script src="/market/assets/cff6a95167aa350a/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/cff6a95167aa350a/dashboard.css" fetchpriority="high">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/27b9132608193672/onechart-symbol-black.svg">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/market-modules.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/charts.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/session.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/chart-gestures.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/price-alerts.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/market-quotes.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/overseas-market.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/dashboard.mjs">
+  <link rel="modulepreload" href="/market/assets/27b9132608193672/catalog.mjs">
+  <script src="/market/assets/27b9132608193672/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/27b9132608193672/dashboard.css" fetchpriority="high">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/cff6a95167aa350a/market-modules.mjs').catch(error => {
+      await import('/market/assets/27b9132608193672/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/cff6a95167aa350a/dashboard.mjs');
+      await import('/market/assets/27b9132608193672/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/cff6a95167aa350a/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/cff6a95167aa350a/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/27b9132608193672/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/27b9132608193672/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
@@ -287,6 +287,51 @@ document.addEventListener('DOMContentLoaded', () => {
     <header class="board-heading">
       <h1 id="page-title">市场看板</h1>
       <time id="board-date" class="module-status" hidden></time>
+      <div class="chart-settings" hidden>
+        <button type="button" class="text-button" id="chart-settings-toggle" aria-expanded="false" aria-controls="chart-settings">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 5.5h3m4 0h9M2 14.5h9m4 0h3"/><circle cx="7" cy="5.5" r="2"/><circle cx="13" cy="14.5" r="2"/>
+          </svg>
+          设置
+        </button>
+        <section id="chart-settings" aria-labelledby="chart-settings-title" hidden>
+          <header>
+            <h2 id="chart-settings-title">分时图设置</h2>
+            <button type="button" class="text-button" id="reset-chart-settings" aria-label="恢复分时图默认设置">恢复默认</button>
+          </header>
+          <fieldset>
+            <legend>主图叠加不透明度</legend>
+            <div class="opacity-setting">
+              <label for="amount-opacity">成交对比</label>
+              <input id="amount-opacity" name="amountOpacity" type="range" min="0" max="100">
+              <output for="amount-opacity"></output>
+            </div>
+            <div class="opacity-setting">
+              <label for="macd-opacity">MACD</label>
+              <input id="macd-opacity" name="macdOpacity" type="range" min="0" max="100">
+              <output for="macd-opacity"></output>
+            </div>
+            <div class="opacity-setting">
+              <label for="turnover-opacity">成交量/额</label>
+              <input id="turnover-opacity" name="turnoverOpacity" type="range" min="0" max="100">
+              <output for="turnover-opacity"></output>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>默认显示</legend>
+            <label class="line-setting"><span class="equal-weight-label"></span>黄线
+              <input id="show-equal-weight" name="showEqualWeight" type="checkbox" role="switch">
+            </label>
+            <label class="line-setting"><span class="session-average-label"></span>分时均线
+              <input id="show-average" name="showAverage" type="checkbox" role="switch">
+            </label>
+            <label class="line-setting" title="通达信 880003，当日相对昨收的涨跌幅"><span class="average-price-label"></span>平均股价
+              <input id="show-average-price" name="showAveragePrice" type="checkbox" role="switch">
+            </label>
+          </fieldset>
+          <p class="module-status" id="chart-settings-warning" role="status" hidden>浏览器无法保存设置，本次调整仅在当前页面生效。</p>
+        </section>
+      </div>
     </header>
     <div class="board-tabs" id="board-tabs" role="tablist" aria-label="看板内容" hidden>
       <button id="tab-overview" type="button" role="tab" data-board-view="overview" aria-controls="market-overview" aria-selected="true">市场总览</button>
