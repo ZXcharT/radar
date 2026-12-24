@@ -1,5 +1,5 @@
 const prefix = '/market/data/';
-const route = /^(?:(?:(?:industries|concepts)\/)?session-(?:today-v1|(?:previous|history)\/(?:\d{4}-\d{2}-\d{2}|latest))|equal-weight-v1|daily-v1|metric-(?:market|basis|limits|overseas|board-price|eastmoney-flow|tdx-flow(?:-index|-minute)?|tdx-member(?:s|-quotes|-minute)))\.json$/;
+const route = /^(?:(?:(?:industries|concepts)\/)?session-(?:today-v1|(?:previous|history)\/(?:\d{4}-\d{2}-\d{2}|latest))|equal-weight-v1|daily-v1|metric-(?:etf-penetration|market|basis|limits|overseas|board-price|eastmoney-flow|tdx-flow(?:-index|-minute)?|tdx-member(?:s|-quotes|-minute)))\.json$/;
 const responseHeaders = ['Content-Type', 'Content-Encoding', 'Cache-Control', 'ETag', 'Vary'];
 const pooled = /^(?:industry-two|industry-three|concept)$/;
 const versioned = /^(?:legacy|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
@@ -84,6 +84,7 @@ export async function onRequest({ request, env, waitUntil }) {
   if (request.method !== 'GET') return status(405, { Allow: 'GET' });
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix) || !route.test(url.pathname.slice(prefix.length))) return status(404);
+  if (url.pathname === prefix + 'metric-etf-penetration.json' && url.search) return status(404);
   const origin = originFor(env.MARKET_DATA_ORIGIN);
   if (!origin) return status(503);
   const headers = new Headers({ Accept: 'application/json' });

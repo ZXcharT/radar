@@ -6,25 +6,25 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/01206822a295bbf9/onechart-symbol-black.svg">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/market-modules.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/charts.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/session.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/chart-gestures.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/price-alerts.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/market-quotes.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/overseas-market.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/dashboard.mjs">
-  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/catalog.mjs">
-  <script src="/market/assets/01206822a295bbf9/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/01206822a295bbf9/dashboard.css" fetchpriority="high">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/9e2f3c3c1785d49d/onechart-symbol-black.svg">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/market-modules.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/charts.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/session.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/chart-gestures.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/price-alerts.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/market-quotes.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/overseas-market.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/dashboard.mjs">
+  <link rel="modulepreload" href="/market/assets/9e2f3c3c1785d49d/catalog.mjs">
+  <script src="/market/assets/9e2f3c3c1785d49d/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/9e2f3c3c1785d49d/dashboard.css" fetchpriority="high">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/01206822a295bbf9/market-modules.mjs').catch(error => {
+      await import('/market/assets/9e2f3c3c1785d49d/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/01206822a295bbf9/dashboard.mjs');
+      await import('/market/assets/9e2f3c3c1785d49d/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/01206822a295bbf9/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/01206822a295bbf9/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/9e2f3c3c1785d49d/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/9e2f3c3c1785d49d/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
