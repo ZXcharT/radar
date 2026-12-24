@@ -6,25 +6,25 @@
   <meta name="description" content="OneChart 市场看板。同屏对比多个标的的分时行情与上一交易日同刻成交差。">
   <meta name="market-data-base" content="/market/data/">
   <title>市场看板 | OneChart</title>
-  <link rel="icon" type="image/svg+xml" href="/market/assets/27b9132608193672/onechart-symbol-black.svg">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/market-modules.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/charts.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/session.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/chart-gestures.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/price-alerts.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/market-quotes.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/overseas-market.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/dashboard.mjs">
-  <link rel="modulepreload" href="/market/assets/27b9132608193672/catalog.mjs">
-  <script src="/market/assets/27b9132608193672/theme.js"></script>
-  <link rel="stylesheet" href="/market/assets/27b9132608193672/dashboard.css" fetchpriority="high">
+  <link rel="icon" type="image/svg+xml" href="/market/assets/01206822a295bbf9/onechart-symbol-black.svg">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/market-modules.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/charts.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/session.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/chart-gestures.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/price-alerts.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/market-quotes.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/overseas-market.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/dashboard.mjs">
+  <link rel="modulepreload" href="/market/assets/01206822a295bbf9/catalog.mjs">
+  <script src="/market/assets/01206822a295bbf9/theme.js"></script>
+  <link rel="stylesheet" href="/market/assets/01206822a295bbf9/dashboard.css" fetchpriority="high">
   <script type="module" id="dashboard-entry">
     if (location.protocol !== 'file:') {
-      await import('/market/assets/27b9132608193672/market-modules.mjs').catch(error => {
+      await import('/market/assets/01206822a295bbf9/market-modules.mjs').catch(error => {
         console.warn('Market view navigation could not start', error);
         document.getElementById('board-tabs').hidden = true;
       });
-      await import('/market/assets/27b9132608193672/dashboard.mjs');
+      await import('/market/assets/01206822a295bbf9/dashboard.mjs');
     }
   </script>
 <!-- OneChart navigation assets -->
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="https://onechartlab.com/" aria-label="OneChart 首页">
-        <img class="brand-dark" src="/market/assets/27b9132608193672/onechart-lockup-horizontal-white.svg" alt="OneChart">
-        <img class="brand-light" src="/market/assets/27b9132608193672/onechart-lockup-horizontal-black.svg" alt="OneChart">
+        <img class="brand-dark" src="/market/assets/01206822a295bbf9/onechart-lockup-horizontal-white.svg" alt="OneChart">
+        <img class="brand-light" src="/market/assets/01206822a295bbf9/onechart-lockup-horizontal-black.svg" alt="OneChart">
       </a>
       <nav class="site-nav" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
         <a href="#page-title" aria-label="市场看板" aria-current="page"><span class="onechart-desktop-label">市场</span>看板</a>
@@ -337,6 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <button id="tab-overview" type="button" role="tab" data-board-view="overview" aria-controls="market-overview" aria-selected="true">市场总览</button>
       <button id="tab-overseas" type="button" role="tab" data-board-view="overseas" aria-controls="market-overseas" aria-selected="false" tabindex="-1">外盘联动</button>
       <button id="tab-basis" type="button" role="tab" data-board-view="basis" aria-controls="market-basis" aria-selected="false" tabindex="-1">期指基差</button>
+      <button id="tab-etf" type="button" role="tab" data-board-view="etf" aria-controls="market-etf" aria-selected="false" tabindex="-1">ETF 洞察</button>
       <button id="tab-watchlist" type="button" role="tab" data-board-view="watchlist" aria-controls="board-watchlist" aria-selected="false" tabindex="-1">同屏对比</button>
     </div>
     <div class="market-summary board-panel" id="market-summary" hidden>
@@ -477,6 +478,55 @@ document.addEventListener('DOMContentLoaded', () => {
       </header>
       <p class="module-status" data-basis-status role="status">正在读取基差</p>
       <div class="basis-cards" data-basis-cards></div>
+    </section>
+    <section class="board-panel etf-board" id="market-etf" aria-label="ETF 洞察" hidden>
+      <section class="market-module etf-heat" aria-labelledby="etf-title">
+        <header class="module-head">
+          <h2 id="etf-title">宽基 ETF 分时监控</h2>
+          <div class="etf-legend"><span class="etf-key">常规</span><span class="etf-key hot">放量</span></div>
+          <span class="module-status" data-etf-status role="status">正在读取分时</span>
+        </header>
+        <div class="etf-axis">
+          <span>放量</span>
+          <div class="etf-timeline">
+            <div class="etf-rail" role="group" aria-label="放量时间轴"></div>
+            <div class="etf-events" id="etf-events" role="group" aria-label="放量时段，点击查看当日分时" hidden></div>
+          </div>
+          <span>指数</span>
+          <div class="etf-ticks"><span>09:30</span><span>10:30</span><span>午休</span><span>14:00</span><span>15:00</span></div>
+        </div>
+        <div class="etf-matrix" data-etf-heat></div>
+        <div class="etf-tip" role="tooltip" hidden></div>
+      </section>
+      <section class="market-module etf-detail" tabindex="-1" aria-labelledby="etf-name">
+        <header class="module-head">
+          <h2 id="etf-name" aria-live="polite">ETF 当日分时</h2>
+          <div class="etf-quote" data-etf-quote></div>
+          <span class="module-status" data-etf-quote-time></span>
+          <button type="button" class="text-button" data-etf-reset hidden>回到全天</button>
+        </header>
+        <div class="chart overview-chart etf-plot">
+          <div class="plot overview-plot">
+            <canvas role="img" data-chart="price" aria-label="当日价格及分钟成交额" tabindex="0"></canvas>
+            <div class="axis-ticks" aria-hidden="true"></div>
+            <div class="time-ticks" aria-hidden="true"></div>
+            <span class="plot-empty" data-etf-empty>正在读取分时</span>
+          </div>
+        </div>
+        <div class="etf-stats"></div>
+      </section>
+      <section class="market-module etf-summary" aria-label="核心 ETF 成交概况" data-etf-summary>
+        <div>累计成交额<strong>—</strong><small></small></div>
+        <div>较昨同期<strong>—</strong><small></small></div>
+        <div>放量 ETF<strong>—</strong><small></small></div>
+      </section>
+      <section class="market-module etf-ratios" aria-labelledby="etf-penetration-title">
+        <header class="module-head">
+          <h2 id="etf-penetration-title">宽基穿透率</h2>
+          <p class="module-status" role="status" data-etf-daily>正在读取穿透率</p>
+        </header>
+        <div data-etf-ratios></div>
+      </section>
     </section>
     <section class="observation board-panel" id="board-watchlist" aria-labelledby="watchlist-title">
       <header class="page-heading">
