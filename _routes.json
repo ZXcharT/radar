@@ -1,5 +1,19 @@
 {
   "version": 1,
-  "include": ["/", "/cashflow", "/cashflow/", "/market/data/*"],
+  "include": [
+    "/",
+    "/cashflow",
+    "/cashflow/",
+    "/market/data/*",
+    "/macro/",
+    "/macro/index.html",
+    "/macro/state.json",
+    "/macro/batches/*",
+    "/macro/dispersion/builds/*",
+    "/radar_manifest.json",
+    "/radar_data_latest.json",
+    "/radar_data/*",
+    "/sector_rankings/*"
+  ],
   "exclude": []
 }
