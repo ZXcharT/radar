@@ -4,6 +4,18 @@ const responseHeaders = ['Content-Type', 'Content-Encoding', 'Cache-Control', 'E
 const pooled = /^(?:industry-two|industry-three|concept)$/;
 const versioned = /^(?:legacy|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
 const pairedAccept = 'application/x-ndjson, application/json';
+const minuteMs = 60_000;
+const dayMs = 24 * 60 * minuteMs;
+const openUtcMs = 90 * minuteMs; // Shanghai 09:30
+const firstMorning = 9 * 60 + 31;
+const firstAfternoon = 13 * 60 + 1;
+
+function tradingSlot(time) {
+  for (const [start, offset] of [[firstMorning, 0], [firstAfternoon, 120]]) {
+    if (time >= start && time < start + 120) return time - start + offset;
+  }
+  return -1;
+}
 
 function status(code, headers = {}) {
   return new Response(null, { status: code, headers: { 'Cache-Control': 'no-store', ...headers } });
@@ -50,6 +62,14 @@ function dashboardKey(url) {
   } };
 }
 
+function validPacket(packet, scope, date, slot, version) {
+  return packet?.basis === 'total-net' && packet.scope === scope && packet.date === date &&
+    !packet.stale && !packet.persistFailed && !packet.pending && !packet.loading && !packet.sample && !packet.refreshing &&
+    packet.slot === slot && versioned.test(version) && packet.version === version &&
+    Array.isArray(packet.rows) && packet.rows.length > 0 &&
+    packet.rows.every(row => Array.isArray(row) && row.length === 8);
+}
+
 // Only a scheduled poll may reuse an advancing same-minute reply. A manual
 // refresh or a poll before collection completes must still reach the origin.
 function cashflowPollKey(url) {
@@ -59,27 +79,32 @@ function cashflowPollKey(url) {
   const minute = new Date(now + 8 * 3600_000).toISOString().slice(0, 16);
   if (url.searchParams.size !== 2 || !cursor || cursor[1] !== minute.slice(0, 10) || Number(cursor[2]) >= 239) return null;
   const last = Number(cursor[2]);
+  const time = Math.floor(now / minuteMs + 8 * 60) % 1440;
+  const current = tradingSlot(time);
+  if (current <= last) return null;
   const key = new URL(url);
   key.searchParams.sort();
-  key.searchParams.set('_window', String(Math.floor(now / 2000)));
-  return { request: new Request(key), ttl: 2, accepts(data) {
+  const window = Math.floor(now / minuteMs);
+  key.searchParams.set('_minute', String(window));
+  return { request: new Request(key), ttl: 60, expiresAt: (window + 1) * minuteMs, accepts(data) {
     if (data?.basis !== 'total-net' || data.scope !== scope || data.date !== cursor[1] ||
-        typeof data.observedAt !== 'string' || !data.observedAt.startsWith(minute) ||
+        typeof data.observedAt !== 'string' || !data.observedAt.startsWith(minute + ':') ||
         data.pending || data.sample || data.stale || data.persistFailed || data.refreshing || data.loading ||
         !Array.isArray(data.versions) || data.versions.length > 240 || !versioned.test(data.versions[last]) ||
         !Array.isArray(data.packets) || !data.packets.length || data.packets.length > 16) return false;
     const slots = data.versions.flatMap((v, slot) => slot > last && v ? [slot] : []);
-    return slots.length === data.packets.length && data.packets.every((p, i) =>
-      p?.basis === data.basis && p.scope === scope && p.date === data.date && p.slot === slots[i] &&
-      versioned.test(p.version) && p.version === data.versions[p.slot] &&
-      Array.isArray(p.rows) && p.rows.length > 0 && p.rows.every(row => Array.isArray(row) && row.length === 8));
+    return slots.at(-1) === current && slots.length === data.packets.length &&
+      data.packets.every((p, i) => validPacket(p, scope, data.date, slots[i], data.versions[slots[i]]));
   } };
 }
 
 function cashflowCacheKey(url, scheduled, paired) {
   const { pathname, searchParams: query } = url;
-  if (!pooled.test(query.get('pool') ?? '')) return null;
-  let ttl, revision;
+  const scope = query.get('pool');
+  if (!pooled.test(scope ?? '')) return null;
+  const key = new URL(url);
+  key.searchParams.sort();
+  let revision;
   if (pathname === `${prefix}metric-tdx-flow.json` || pathname === `${prefix}metric-tdx-flow-index.json`) {
     const full = pathname === `${prefix}metric-tdx-flow.json`;
     if (!full && scheduled && query.has('since')) return cashflowPollKey(url);
@@ -90,18 +115,38 @@ function cashflowCacheKey(url, scheduled, paired) {
       const variant = full && (['1', '3'].includes(query.get('wire')) || ['1', 'compact'].includes(query.get('view')));
       if (query.size !== (variant ? 2 : 1)) return null;
     }
-    ttl = 8;
+    // A daily key also fences delayed writes across the open and isolates
+    // long-lived entries from older deployments using the plain URL.
+    const session = Math.floor((Date.now() - openUtcMs) / dayMs);
+    key.searchParams.set('_session', String(session));
+    if (paired) key.searchParams.set('_pair', '3');
+    return { request: new Request(key), ttl: 8, revision, snapshot: true,
+      expiresAt: (session + 1) * dayMs + openUtcMs };
   } else if (pathname === `${prefix}metric-tdx-flow-minute.json`) {
     const slot = query.get('slot');
-    if (query.size !== 4 || !/^\d{4}-\d{2}-\d{2}$/.test(query.get('date') ?? '') ||
+    const date = query.get('date');
+    const version = query.get('version');
+    if (query.size !== 4 || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ||
         !/^(?:0|[1-9]\d{0,2})$/.test(slot ?? '') || Number(slot) > 239 ||
-        !versioned.test(query.get('version') ?? '')) return null;
-    ttl = 60;
-  } else return null;
-  const key = new URL(url);
-  key.searchParams.sort();
-  if (paired) key.searchParams.set('_pair', '3');
-  return { request: new Request(key), ttl, revision };
+        !versioned.test(version ?? '')) return null;
+    // A legacy journal has no unique revision for corrections.
+    return { request: new Request(key), ttl: version === 'legacy' ? 60 : 3600,
+      accepts: data => validPacket(data, scope, date, Number(slot), version) };
+  }
+  return null;
+}
+
+function cacheLifetime(key, headers) {
+  const now = Date.now();
+  let ttl = key.ttl;
+  if (key.snapshot) {
+    const reopen = Number(headers.get('X-OneChart-Flow-Reopen'));
+    if (Number.isSafeInteger(reopen) && reopen % dayMs === openUtcMs && reopen > now) {
+      ttl = reopen - now > dayMs ? 2 * 3600 : 30 * 60;
+    }
+  }
+  // Use the remaining time at insertion, not the duration at request start.
+  return key.expiresAt ? Math.min(ttl, Math.floor((key.expiresAt - now) / 1000)) : ttl;
 }
 
 function cashflowClientResponse(body, headers, ifNoneMatch) {
@@ -134,7 +179,8 @@ export async function onRequest({ request, env, waitUntil }) {
   const cache = globalThis.caches?.default;
   const scheduled = request.headers.get('X-OneChart-Poll') === '1';
   const flow = /^metric-(?:tdx-flow(?:-index|-minute)?|eastmoney-flow)\.json$/.test(url.pathname.slice(prefix.length));
-  const key = cache && ((env.MARKET_CASHFLOW_EDGE_CACHE === '1' && cashflowCacheKey(url, scheduled, paired)) ||
+  const manual = request.headers.get('X-OneChart-Refresh') === '1';
+  const key = cache && ((!manual && env.MARKET_CASHFLOW_EDGE_CACHE === '1' && cashflowCacheKey(url, scheduled, paired)) ||
     (env.MARKET_DASHBOARD_EDGE_CACHE === '1' && dashboardKey(url)));
   let outcome = key ? 'MISS' : 'BYPASS';
   if (flow && url.pathname.includes('metric-tdx-flow') && !key) {
@@ -154,7 +200,7 @@ export async function onRequest({ request, env, waitUntil }) {
     try { hit = await cache.match(key.request); }
     catch { outcome = 'ERROR'; }
     timings.push('flow-lookup;dur=' + (Date.now() - start));
-    if (hit?.status === 200) {
+    if (hit?.status === 200 && (!key.expiresAt || Date.now() < key.expiresAt)) {
       outcome = 'HIT';
       return measured(cashflowClientResponse(hit.body, hit.headers, ifNoneMatch));
     }
@@ -189,17 +235,18 @@ export async function onRequest({ request, env, waitUntil }) {
           key.revision && response.headers.get('X-OneChart-Flow-Revision') !== key.revision) {
         return measured(new Response(response.body, { headers: outputHeaders }));
       }
-      const sharedHeaders = new Headers(outputHeaders);
-      sharedHeaders.set('Cache-Control', `public, max-age=${key.ttl}`);
       const store = (async () => {
+        const copy = response.clone();
+        let body = copy.body;
         if (key.accepts) {
-          const copy = response.clone();
-          const body = await copy.arrayBuffer();
+          body = await copy.arrayBuffer();
           if (!key.accepts(JSON.parse(new TextDecoder().decode(body)))) return;
-          await cache.put(key.request, new Response(body, { headers: sharedHeaders }));
-        } else {
-          await cache.put(key.request, new Response(response.clone().body, { headers: sharedHeaders }));
         }
+        const ttl = cacheLifetime(key, response.headers);
+        if (ttl < 1) return;
+        const sharedHeaders = new Headers(outputHeaders);
+        sharedHeaders.set('Cache-Control', `public, max-age=${ttl}`);
+        await cache.put(key.request, new Response(body, { headers: sharedHeaders }));
       })().catch(() => {});
       if (waitUntil) waitUntil(store);
       else await store;
