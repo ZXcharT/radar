@@ -3,6 +3,7 @@ const route = /^(?:(?:(?:industries|concepts)\/)?session-(?:today-v1|(?:previous
 const responseHeaders = ['Content-Type', 'Content-Encoding', 'Cache-Control', 'ETag', 'Vary'];
 const pooled = /^(?:industry-two|industry-three|concept)$/;
 const versioned = /^(?:legacy|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+const pairedAccept = 'application/x-ndjson, application/json';
 
 function status(code, headers = {}) {
   return new Response(null, { status: code, headers: { 'Cache-Control': 'no-store', ...headers } });
@@ -49,14 +50,46 @@ function dashboardKey(url) {
   } };
 }
 
-function cashflowCacheKey(url) {
+// Only a scheduled poll may reuse an advancing same-minute reply. A manual
+// refresh or a poll before collection completes must still reach the origin.
+function cashflowPollKey(url) {
+  const scope = url.searchParams.get('pool');
+  const cursor = /^(\d{4}-\d{2}-\d{2})\.(0|[1-9]\d{0,2})$/.exec(url.searchParams.get('since'));
+  const now = Date.now();
+  const minute = new Date(now + 8 * 3600_000).toISOString().slice(0, 16);
+  if (url.searchParams.size !== 2 || !cursor || cursor[1] !== minute.slice(0, 10) || Number(cursor[2]) >= 239) return null;
+  const last = Number(cursor[2]);
+  const key = new URL(url);
+  key.searchParams.sort();
+  key.searchParams.set('_window', String(Math.floor(now / 2000)));
+  return { request: new Request(key), ttl: 2, accepts(data) {
+    if (data?.basis !== 'total-net' || data.scope !== scope || data.date !== cursor[1] ||
+        typeof data.observedAt !== 'string' || !data.observedAt.startsWith(minute) ||
+        data.pending || data.sample || data.stale || data.persistFailed || data.refreshing || data.loading ||
+        !Array.isArray(data.versions) || data.versions.length > 240 || !versioned.test(data.versions[last]) ||
+        !Array.isArray(data.packets) || !data.packets.length || data.packets.length > 16) return false;
+    const slots = data.versions.flatMap((v, slot) => slot > last && v ? [slot] : []);
+    return slots.length === data.packets.length && data.packets.every((p, i) =>
+      p?.basis === data.basis && p.scope === scope && p.date === data.date && p.slot === slots[i] &&
+      versioned.test(p.version) && p.version === data.versions[p.slot] &&
+      Array.isArray(p.rows) && p.rows.length > 0 && p.rows.every(row => Array.isArray(row) && row.length === 8));
+  } };
+}
+
+function cashflowCacheKey(url, scheduled, paired) {
   const { pathname, searchParams: query } = url;
   if (!pooled.test(query.get('pool') ?? '')) return null;
-  let ttl;
+  let ttl, revision;
   if (pathname === `${prefix}metric-tdx-flow.json` || pathname === `${prefix}metric-tdx-flow-index.json`) {
     const full = pathname === `${prefix}metric-tdx-flow.json`;
-    const variant = full && (query.get('wire') === '1' || query.get('view') === '1');
-    if (query.size !== (variant ? 2 : 1)) return null;
+    if (!full && scheduled && query.has('since')) return cashflowPollKey(url);
+    if (full && query.has('after')) {
+      revision = query.get('after');
+      if (query.size !== 3 || !/^[0-9a-f]{24}$/.test(revision) || !['1', '2', '3'].includes(query.get('wire'))) return null;
+    } else {
+      const variant = full && (['1', '3'].includes(query.get('wire')) || ['1', 'compact'].includes(query.get('view')));
+      if (query.size !== (variant ? 2 : 1)) return null;
+    }
     ttl = 8;
   } else if (pathname === `${prefix}metric-tdx-flow-minute.json`) {
     const slot = query.get('slot');
@@ -67,7 +100,8 @@ function cashflowCacheKey(url) {
   } else return null;
   const key = new URL(url);
   key.searchParams.sort();
-  return { request: new Request(key), ttl };
+  if (paired) key.searchParams.set('_pair', '3');
+  return { request: new Request(key), ttl, revision };
 }
 
 function cashflowClientResponse(body, headers, ifNoneMatch) {
@@ -87,7 +121,10 @@ export async function onRequest({ request, env, waitUntil }) {
   if (url.pathname === prefix + 'metric-etf-penetration.json' && url.search) return status(404);
   const origin = originFor(env.MARKET_DATA_ORIGIN);
   if (!origin) return status(503);
-  const headers = new Headers({ Accept: 'application/json' });
+  const paired = url.pathname === prefix + 'metric-tdx-flow.json' && url.searchParams.size === 2 &&
+    pooled.test(url.searchParams.get('pool') ?? '') && url.searchParams.get('view') === 'compact' &&
+    request.headers.get('Accept') === pairedAccept;
+  const headers = new Headers({ Accept: paired ? pairedAccept : 'application/json' });
   const ifNoneMatch = request.headers.get('If-None-Match');
   if (env.MARKET_DATA_ACCESS_ID || env.MARKET_DATA_ACCESS_SECRET) {
     if (!env.MARKET_DATA_ACCESS_ID || !env.MARKET_DATA_ACCESS_SECRET || !origin.startsWith('https:')) return status(503);
@@ -95,34 +132,67 @@ export async function onRequest({ request, env, waitUntil }) {
     headers.set('CF-Access-Client-Secret', env.MARKET_DATA_ACCESS_SECRET);
   }
   const cache = globalThis.caches?.default;
-  const key = cache && ((env.MARKET_CASHFLOW_EDGE_CACHE === '1' && cashflowCacheKey(url)) ||
+  const scheduled = request.headers.get('X-OneChart-Poll') === '1';
+  const flow = /^metric-(?:tdx-flow(?:-index|-minute)?|eastmoney-flow)\.json$/.test(url.pathname.slice(prefix.length));
+  const key = cache && ((env.MARKET_CASHFLOW_EDGE_CACHE === '1' && cashflowCacheKey(url, scheduled, paired)) ||
     (env.MARKET_DASHBOARD_EDGE_CACHE === '1' && dashboardKey(url)));
+  let outcome = key ? 'MISS' : 'BYPASS';
+  if (flow && url.pathname.includes('metric-tdx-flow') && !key) {
+    if (env.MARKET_CASHFLOW_EDGE_CACHE !== '1') outcome = 'OFF';
+    else if (!cache) outcome = 'UNAVAILABLE';
+  }
+  // Timings belong to this request only, never to the cached object. Do not
+  // forward arbitrary origin headers, query strings or user identifiers.
+  const timings = [];
+  function measured(reply) {
+    if (flow) reply.headers.set('Server-Timing', ['flow-cache;desc=' + outcome, ...timings].join(', '));
+    return reply;
+  }
   if (key) {
-    const hit = await cache.match(key.request).catch(() => undefined);
-    if (hit?.status === 200) return cashflowClientResponse(hit.body, hit.headers, ifNoneMatch);
+    const start = Date.now();
+    let hit;
+    try { hit = await cache.match(key.request); }
+    catch { outcome = 'ERROR'; }
+    timings.push('flow-lookup;dur=' + (Date.now() - start));
+    if (hit?.status === 200) {
+      outcome = 'HIT';
+      return measured(cashflowClientResponse(hit.body, hit.headers, ifNoneMatch));
+    }
   } else if (ifNoneMatch) headers.set('If-None-Match', ifNoneMatch);
+  const start = Date.now();
   try {
     const response = await fetch(origin + url.pathname + url.search, {
       headers, redirect: 'manual', signal: AbortSignal.timeout(7_500),
     });
-    if (response.status === 404) return status(response.status);
+    if (flow) {
+      timings.push('flow-upstream;dur=' + (Date.now() - start));
+      const prepare = response.headers.get('Server-Timing');
+      if (/^flow-prepare;dur=\d{1,6}\.\d$/.test(prepare ?? '')) timings.push(prepare);
+    }
+    if (response.status === 404) return measured(status(response.status));
     const retryAfter = response.headers.get('Retry-After');
     if (response.status === 202 || response.status === 429 || response.status === 503 && retryAfter) {
-      return status(response.status, retryAfter ? { 'Retry-After': retryAfter } : {});
+      return measured(status(response.status, retryAfter ? { 'Retry-After': retryAfter } : {}));
     }
-    const isJson = /^application\/json\b/i.test(response.headers.get('Content-Type') ?? '');
-    if (response.status !== 304 && (response.status !== 200 || !isJson)) return status(503);
+    const type = response.headers.get('Content-Type') ?? '';
+    const allowed = /^application\/json\b/i.test(type) || paired && /^application\/x-ndjson(?:;|$)/i.test(type);
+    if (response.status !== 304 && (response.status !== 200 || !allowed)) return measured(status(503));
     const outputHeaders = new Headers();
     for (const name of responseHeaders) {
       if (response.headers.has(name)) outputHeaders.set(name, response.headers.get(name));
     }
     if (key && response.status === 200) {
+      // A revision miss legitimately returns the *current full snapshot*.
+      // Never store that fallback under a client-supplied revision.
+      if (!outputHeaders.has('ETag') || response.headers.has('Set-Cookie') ||
+          /no-store/i.test(outputHeaders.get('Cache-Control') ?? '') ||
+          key.revision && response.headers.get('X-OneChart-Flow-Revision') !== key.revision) {
+        return measured(new Response(response.body, { headers: outputHeaders }));
+      }
       const sharedHeaders = new Headers(outputHeaders);
       sharedHeaders.set('Cache-Control', `public, max-age=${key.ttl}`);
       const store = (async () => {
         if (key.accepts) {
-          if (!outputHeaders.has('ETag') || response.headers.has('Set-Cookie') ||
-              /no-store/i.test(outputHeaders.get('Cache-Control') ?? '')) return;
           const copy = response.clone();
           const body = await copy.arrayBuffer();
           if (!key.accepts(JSON.parse(new TextDecoder().decode(body)))) return;
@@ -133,10 +203,10 @@ export async function onRequest({ request, env, waitUntil }) {
       })().catch(() => {});
       if (waitUntil) waitUntil(store);
       else await store;
-      return cashflowClientResponse(response.body, outputHeaders, ifNoneMatch);
+      return measured(cashflowClientResponse(response.body, outputHeaders, ifNoneMatch));
     }
-    return new Response(response.body, { status: response.status, headers: outputHeaders });
+    return measured(new Response(response.body, { status: response.status, headers: outputHeaders }));
   } catch {
-    return status(503);
+    return measured(status(503));
   }
 }

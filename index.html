@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>板块资金雷达 | OneChart</title>
     <meta name="description" content="观察板块资金流向、强弱变化与市场主线。">
-    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/b0e24076880a/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/cashflow/1f636bfe8b33/favicon.svg">
     
     
     
@@ -34,8 +34,69 @@
         })();
     </script>
     <script>
-        // The uncached default tab can start its first read alongside the page assets.
-        (function () {
+        // Look up the default pool while the chart modules download. A cache hit
+        // takes the normal minute-index path without fetching an overview.
+        window.cashflowTdxCache = (() => {
+            const database = new Promise((resolve, reject) => {
+                const request = indexedDB.open('onechart-tdx-flow', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('latest');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = request.onblocked = () => reject(new Error('Cashflow cache unavailable'));
+            }).catch(() => null);
+            function read(key) {
+                const lookup = database.then(db => db && new Promise((resolve, reject) => {
+                    const request = db.transaction('latest').objectStore('latest').get(key);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                })).catch(() => null);
+                return Promise.race([lookup, new Promise(resolve => setTimeout(resolve, 150))]);
+            }
+            // Ask for newly appended minutes with the index. Corrections to
+            // earlier minutes still use the versioned minute requests.
+            function indexParams(saved) {
+                const last = saved.versions.findLastIndex(Boolean);
+                return !saved.closed && last >= 0 && last < 239 && /^\d{4}-\d{2}-\d{2}$/.test(saved.date) ?
+                    { since: saved.date + '.' + last } : {};
+            }
+            function prepare(scope, priority) {
+                if (document.hidden || !/^https?:$/.test(location.protocol) ||
+                    !window.AbortSignal?.timeout || !AbortSignal.any) return;
+                const controller = new AbortController();
+                const { signal } = controller;
+                document.addEventListener('visibilitychange', () => controller.abort(), { once: true, signal });
+                const first = { scope, controller };
+                first.cached = read(scope).then(cached => {
+                    if (signal.aborted || document.hidden) return cached;
+                    if (cached && (cached.scope !== scope || cached.basis !== 'total-net' ||
+                        !cached.observedAt || !Array.isArray(cached.versions))) return cached;
+                    const since = cached && indexParams(cached).since;
+                    const path = cached ?
+                        '/market/data/metric-tdx-flow-index.json?pool=' + scope + (since ? '&since=' + since : '') :
+                        '/market/data/metric-tdx-flow.json?pool=' + scope + '&view=' + cache.view;
+                    first.signal = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+                    // Pointer intent only preloads the small overview. An actual
+                    // opening can receive its history over the same connection.
+                    const headers = !cached && priority === 'high' && cache.view === 'compact' ? cache.pairHeaders : undefined;
+                    const response = fetch(path, { signal: first.signal, priority, headers }).catch(() => null);
+                    if (cached) first.index = response;
+                    else first.response = response;
+                    return cached ?? null;
+                });
+                return first;
+            }
+            const pairHeaders = window.ReadableStream && window.TextDecoder ?
+                { Accept: 'application/x-ndjson, application/json' } : undefined;
+            const cache = { database, read, indexParams, prepare, view: 'compact', pairHeaders };
+            cache.first = prepare('industry-two', 'high');
+            return cache;
+        })();
+    </script>
+    <script>
+        // Start both Eastmoney reads together, only when its tab is first opened.
+        const eastmoneyOpened = new Promise(resolve => {
+            window.addEventListener('cashflow-eastmoney-open', resolve, { once: true });
+        });
+        eastmoneyOpened.then(() => {
             if (document.hidden || !/^https?:$/.test(location.protocol) ||
                 !window.AbortSignal?.timeout || !AbortSignal.any) return;
             const pool = 'industry-two';
@@ -48,7 +109,7 @@
             const path = '/market/data/metric-eastmoney-flow.json?pool=' + pool + '&progress=1';
             const response = fetch(path, { signal, priority: 'high' }).catch(() => null);
             window._cashflowFirstFlow = { path, controller, signal, response, started: Date.now() };
-        })();
+        });
     </script>
     <script>
         function fetchJson(path, validator, options) {
@@ -74,8 +135,7 @@
             } catch { /* The separately published manifest remains available. */ }
             return fetchJson('radar_manifest.json', validCashflowManifest, { cache: 'no-store' });
         }
-        // Start the day ranking's data requests while the page assets load.
-        const initialCashflowDay = initialManifest().then(function(manifest) {
+        const initialCashflowDay = eastmoneyOpened.then(initialManifest).then(function(manifest) {
             const date = manifest.LATEST_DATE;
             window._manifest = manifest;
             window.AVAILABLE_DATES = manifest.AVAILABLE_DATES;
@@ -89,18 +149,17 @@
         }).then(visibleEastmoneyRecords).catch(() => null);
         window._cashflowLatestDay = initialCashflowDay;
 
-        const eastmoneyBoardPolicy = import(new URL("assets/cashflow/b0e24076880a/cashflow-eastmoney-live-data.mjs", document.baseURI));
+        function loadEastmoneyBoardPolicy() {
+            return import(new URL("assets/cashflow/1f636bfe8b33/cashflow-eastmoney-live-data.mjs", document.baseURI));
+        }
         async function visibleEastmoneyRecords(records) {
-            const { eastmoneyBoardVisible } = await eastmoneyBoardPolicy;
+            const { eastmoneyBoardVisible } = await loadEastmoneyBoardPolicy();
             return records.filter(record => eastmoneyBoardVisible(record.ts_code));
         }
     </script>
-    <script defer src="assets/cashflow/b0e24076880a/theme.js"></script>
-    <script defer src="assets/cashflow/b0e24076880a/search.js"></script>
+    <script defer fetchpriority="low" src="assets/cashflow/1f636bfe8b33/theme.js"></script>
+    <script type="module" fetchpriority="high" src="assets/cashflow/1f636bfe8b33/cashflow-tdx.mjs"></script>
     <link rel="stylesheet" href="assets/tailwind.5d4ecc19b1b9.css">
-    <script type="module" src="assets/cashflow/b0e24076880a/cashflow-tdx.mjs"></script>
-    <script type="module" fetchpriority="high" src="assets/cashflow/b0e24076880a/cashflow-eastmoney-live.mjs"></script>
-    <script defer src="assets/vendor/vue.global.prod.3.5.18.js"></script>
     <style>
         /* 数据加载动画 */
         #loading-screen {
@@ -365,7 +424,7 @@
         .mirror-board input { flex: 0 0 auto; accent-color: var(--oc-ink); }
         .mirror-rank { width: 20px; flex: 0 0 20px; color: var(--oc-quiet); font-size: 9px; }
         .mirror-name { min-width: 0; overflow: hidden; padding: 0; border: 0; background: transparent; color: var(--oc-ink); font-size: 11px; font-weight: 650; text-align: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-        .mirror-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .mirror-name:hover { color: var(--cf-accent-ink); }
         .mirror-up { color: var(--oc-attack); font-weight: 620; }
         .mirror-down { color: var(--oc-weak); font-weight: 620; }
         .mirror-secondary { color: var(--oc-text-secondary); }
@@ -666,16 +725,18 @@
         .mobile-radar-only .data-row > div:nth-child(4) { font-size: 12px !important; line-height: 1.4; }
         .mobile-radar-only .rank-tag { font-size: 12px; }
     </style>
-<link rel="stylesheet" href="assets/cashflow/b0e24076880a/ui.css">
-<link rel="stylesheet" href="assets/cashflow/b0e24076880a/controls.css">
-<script defer src="assets/cashflow/b0e24076880a/ui.js"></script>
-<link rel="stylesheet" href="assets/share/share-core.css"><script defer src="assets/share/share-core.js"></script><script defer src="assets/share/cashflow-snapshot.js"></script>
-<link rel="stylesheet" href="assets/cashflow/b0e24076880a/cashflow-tdx.css">
-<link rel="modulepreload" href="/assets/cashflow/b0e24076880a/charts.mjs">
-<link rel="modulepreload" href="/assets/cashflow/b0e24076880a/session.mjs">
-<link rel="modulepreload" href="/assets/cashflow/b0e24076880a/cashflow-eastmoney-live-data.mjs">
-<link rel="modulepreload" href="/assets/cashflow/b0e24076880a/cashflow-plot.mjs">
-<link rel="modulepreload" href="/assets/cashflow/b0e24076880a/cashflow-board-price.mjs">
+<link rel="stylesheet" href="assets/cashflow/1f636bfe8b33/ui.css">
+<link rel="stylesheet" href="assets/cashflow/1f636bfe8b33/controls.css">
+<link rel="modulepreload" href="/assets/cashflow/1f636bfe8b33/charts.mjs">
+<link rel="modulepreload" href="/assets/cashflow/1f636bfe8b33/session.mjs">
+<link rel="modulepreload" href="/assets/cashflow/1f636bfe8b33/cashflow-plot.mjs">
+<link rel="modulepreload" href="/assets/cashflow/1f636bfe8b33/cashflow-board-price.mjs">
+<link rel="modulepreload" href="/assets/cashflow/1f636bfe8b33/cashflow-eastmoney-live-data.mjs" fetchpriority="low">
+<script type="module" fetchpriority="low" src="assets/cashflow/1f636bfe8b33/cashflow-eastmoney-live.mjs"></script>
+<script defer fetchpriority="low" src="assets/cashflow/1f636bfe8b33/search.js"></script>
+<script defer fetchpriority="low" src="assets/cashflow/1f636bfe8b33/ui.js"></script>
+<link rel="stylesheet" href="assets/share/share-core.css"><script defer fetchpriority="low" src="assets/share/share-core.js"></script><script defer fetchpriority="low" src="assets/share/cashflow-snapshot.js"></script>
+<link rel="stylesheet" href="assets/cashflow/1f636bfe8b33/cashflow-tdx.css">
 <!-- OneChart navigation assets -->
 <style>
 :root { --onechart-mobile-symbol: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+T25lQ2hhcnQgbG9nbyDigJQgd2hpdGU8L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5BIGNvbXBsZXRlIGNpcmNsZSBjcm9zc2VkIGJ5IGEgY2VudHJhbGx5IHN5bW1ldHJpYyA1MC1kZWdyZWUgdHJlbmQtYW5kLXB1bGxiYWNrIGJhbmQgd2l0aCBzaGFycCBtaXRlcmVkIHR1cm5zIGFuZCBob3Jpem9udGFsbHkgY3V0IHRlcm1pbmFscy48L2Rlc2M+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Imhvcml6b250YWwtdGVybWluYWwtY3V0Ij4KICAgICAgPHJlY3QgeD0iMCIgeT0iMTAxIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjMxMCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjIwIj4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTYwIi8+CiAgICA8cGF0aCBkPSJNIDEwNS4yNjY5MDAgNDQ1LjI0Mzg1MCBMIDIzNCAyMzIgTCAyNzggMjgwIEwgNDA2LjczMzEwMCA2Ni43NTYxNTAiCiAgICAgICAgICBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLW1pdGVybGltaXQ9IjQiCiAgICAgICAgICBjbGlwLXBhdGg9InVybCgjaG9yaXpvbnRhbC10ZXJtaW5hbC1jdXQpIi8+CiAgPC9nPgo8L3N2Zz4K"); }
@@ -899,10 +960,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- End OneChart navigation assets -->
 </head>
-<body class="oc-radar-page" data-cashflow-ui="b0e24076880a">
+<body class="oc-radar-page" data-cashflow-ui="1f636bfe8b33">
 
 <header class="site-header"><div class="site-inner">
-<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/b0e24076880a/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/b0e24076880a/logo-white.svg" alt="OneChart"></a>
+<a class="site-brand" href="https://onechartlab.com/" aria-label="OneChart 首页"><img class="logo-day" src="assets/cashflow/1f636bfe8b33/logo-black.svg" alt="OneChart"><img class="logo-night" src="assets/cashflow/1f636bfe8b33/logo-white.svg" alt="OneChart"></a>
 <nav class="site-links" aria-label="OneChart 功能导航" id="onechart-site-navigation" data-onechart-navigation="4">
   <a href="https://onechartlab.com/" aria-label="市场看板"><span class="onechart-desktop-label">市场</span>看板</a>
   <a href="https://onechartlab.com/cashflow/" aria-label="资金流" aria-current="page">资金<span class="onechart-desktop-label">流</span></a>
@@ -933,14 +994,14 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="cashflow-title-group">
         <h1>板块资金雷达</h1>
         <div class="cashflow-source-tabs" role="tablist" aria-label="资金流来源" hidden>
-            <button type="button" id="cashflow-tab-tdx" role="tab" aria-controls="cashflow-tdx" aria-selected="false" tabindex="-1">通达信</button>
-            <button type="button" id="cashflow-tab-eastmoney" role="tab" aria-controls="cashflow-eastmoney" aria-selected="true">东财</button>
+            <button type="button" id="cashflow-tab-tdx" role="tab" aria-controls="cashflow-tdx" aria-selected="true">通达信</button>
+            <button type="button" id="cashflow-tab-eastmoney" role="tab" aria-controls="cashflow-eastmoney" aria-selected="false" tabindex="-1">东财</button>
         </div>
     </div>
-    <div id="cashflow-eastmoney-search" class="cashflow-page-search"></div>
+    <div id="cashflow-eastmoney-search" class="cashflow-page-search" hidden></div>
     <time class="tdx-flow-date" data-tdx-session-date hidden></time>
 </header>
-<section id="cashflow-tdx" role="tabpanel" aria-labelledby="cashflow-tab-tdx" class="cashflow-columns" hidden>
+<section id="cashflow-tdx" role="tabpanel" aria-labelledby="cashflow-tab-tdx" class="cashflow-columns">
     <section class="tdx-flow-workspace" aria-label="盘中走势">
         <header class="tdx-flow-toolbar">
             <div class="tdx-flow-update">
@@ -966,31 +1027,37 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button type="button" class="oc-tab" data-tdx-option="metric" value="active" aria-pressed="false">主买净额</button>
                     <button type="button" class="oc-tab" data-tdx-option="metric" value="combined" aria-pressed="false">综合净额</button>
                 </div>
-                <button type="button" class="oc-tab cashflow-shape-toggle" data-cashflow-price-shape="candlestick" aria-label="当前 K 线，切换为折线">
-                    <svg data-shape-glyph="candlestick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                        <path d="M6 3v4m0 7v4m6-8v3m0 6v3m6-20v3m0 6v6"/><path d="M4 7h4v7H4zm6 6h4v6h-4zm6-8h4v6h-4z" stroke-linejoin="round"/>
-                    </svg>
-                    <svg data-shape-glyph="line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                        <path d="M3 3v16a2 2 0 0 0 2 2h16M7 15l5-5 4 3 5-7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
+                <div class="cashflow-display-options">
+                    <div class="tdx-options cashflow-shapes" role="group" aria-label="板块价格图形">
+                        <button type="button" class="oc-tab" data-cashflow-price-shape="candlestick" aria-pressed="true" title="板块价格 · 分钟 K 线">
+                            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 2v3m0 8v4m10-14v5m0 7v3M2.5 5h5v8h-5zm10 3h5v7h-5z"/></svg>K 线
+                        </button>
+                        <button type="button" class="oc-tab" data-cashflow-price-shape="line" aria-pressed="false" title="板块价格 · 分时折线">
+                            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 15 6-7 4 4 6-8" stroke-linejoin="round" stroke-linecap="round"/></svg>折线
+                        </button>
+                    </div>
+                    <div class="cashflow-axis-mode">
+                        <label>资金图自动缩放<input type="checkbox" role="switch" data-cashflow-axis-mode="board" aria-describedby="tdx-axis-help"></label>
+                        <span class="cf-data-tooltip" id="tdx-axis-help" role="tooltip">开启时按选中板块的净额范围缩放纵轴。<br>关闭时沿用榜单刻度，方便比较。</span>
+                    </div>
+                </div>
             </div>
         </header>
         <div class="tdx-flow-charts">
             <section data-tdx-side="in" aria-labelledby="tdx-in-title">
-                <header><h2 id="tdx-in-title">净流入前十五</h2>
+                <header><h2 id="tdx-in-title">净流入</h2>
+                    <span class="cashflow-hint">点选板块对照价格</span>
                     <output data-flow-measure hidden></output>
+                    <span data-tdx-readout></span>
+                    <span data-board-price-readout hidden><strong></strong> <span></span></span>
                     <div class="cashflow-observation">
-                        <span data-tdx-readout></span>
-                        <span data-board-price-readout hidden></span>
-                        <span data-tdx-net-readout hidden></span>
-                        <span class="tdx-minute-readout" hidden data-tdx-minute-readout>分钟额 <span data-tdx-minute-value></span></span>
+                        <span data-tdx-net-readout hidden title="从开盘至所选时刻的累计资金净额">日内净额 <span></span></span>
+                        <span class="tdx-minute-readout" hidden data-tdx-minute-readout title="所选一分钟内的资金净额，红柱为净流入，绿柱为净流出">本分钟净额 <span data-tdx-minute-value></span></span>
                     </div>
-                    <button type="button" class="tdx-axis-reset" data-cashflow-reset-table hidden>恢复榜单</button>
-                    <button type="button" class="tdx-axis-reset" data-tdx-axis-reset hidden>还原纵轴</button>
+                    <button type="button" data-cashflow-reset-table hidden>返回榜单</button>
                 </header>
                 <div class="tdx-flow-plot">
-                    <canvas role="img" aria-label="净流入前十五名的分时走势" aria-description="右键框选并测量，按住 Shift 仅测量"></canvas>
+                    <canvas role="img" aria-label="净流入累计净额走势" aria-description="点选曲线或板块对照价格与资金。右键框选并测量，按住 Shift 仅测量"></canvas>
                     <div data-tdx-axis data-cashflow-amount-axis aria-hidden="true"></div>
                     <div data-board-price-axis aria-hidden="true" hidden></div>
                     <div data-tdx-ticks aria-hidden="true"></div>
@@ -1003,19 +1070,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 </aside>
             </section>
             <section data-tdx-side="out" aria-labelledby="tdx-out-title">
-                <header><h2 id="tdx-out-title">净流出前十五</h2>
+                <header><h2 id="tdx-out-title">净流出</h2>
+                    <span class="cashflow-hint">点选板块对照价格</span>
                     <output data-flow-measure hidden></output>
+                    <span data-tdx-readout></span>
+                    <span data-board-price-readout hidden><strong></strong> <span></span></span>
                     <div class="cashflow-observation">
-                        <span data-tdx-readout></span>
-                        <span data-board-price-readout hidden></span>
-                        <span data-tdx-net-readout hidden></span>
-                        <span class="tdx-minute-readout" hidden data-tdx-minute-readout>分钟额 <span data-tdx-minute-value></span></span>
+                        <span data-tdx-net-readout hidden title="从开盘至所选时刻的累计资金净额">日内净额 <span></span></span>
+                        <span class="tdx-minute-readout" hidden data-tdx-minute-readout title="所选一分钟内的资金净额，红柱为净流入，绿柱为净流出">本分钟净额 <span data-tdx-minute-value></span></span>
                     </div>
-                    <button type="button" class="tdx-axis-reset" data-cashflow-reset-table hidden>恢复榜单</button>
-                    <button type="button" class="tdx-axis-reset" data-tdx-axis-reset hidden>还原纵轴</button>
+                    <button type="button" data-cashflow-reset-table hidden>返回榜单</button>
                 </header>
                 <div class="tdx-flow-plot">
-                    <canvas role="img" aria-label="净流出前十五名的分时走势" aria-description="右键框选并测量，按住 Shift 仅测量"></canvas>
+                    <canvas role="img" aria-label="净流出累计净额走势" aria-description="点选曲线或板块对照价格与资金。右键框选并测量，按住 Shift 仅测量"></canvas>
                     <div data-tdx-axis data-cashflow-amount-axis aria-hidden="true"></div>
                     <div data-board-price-axis aria-hidden="true" hidden></div>
                     <div data-tdx-ticks aria-hidden="true"></div>
@@ -1046,6 +1113,45 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         </footer>
     </section>
+    <div class="cashflow-sidebar">
+    <section class="tdx-flow-members" id="tdx-board-detail" hidden aria-labelledby="cashflow-tdx-members-title">
+        <header>
+            <h2 id="cashflow-tdx-members-title"><span data-tdx-member-name></span> <span class="tdx-board-code" data-tdx-member-code></span></h2>
+            <div class="tdx-options tdx-member-controls" data-tdx-member-controls role="group" aria-label="成分股数据" hidden>
+                <button type="button" class="oc-tab" data-tdx-member-view="quotes" aria-pressed="true">行情</button>
+                <button type="button" class="oc-tab" data-tdx-member-view="funds" aria-pressed="false">资金</button>
+            </div>
+        </header>
+        <p data-tdx-member-status role="status"></p>
+        <div class="tdx-flow-scroll" data-tdx-member-list tabindex="0" aria-label="成分股排行" hidden><table aria-label="成分股排行">
+            <thead><tr>
+                <th scope="col" class="tdx-member-rank">序号</th>
+                <th scope="col">成分股 <span class="tdx-board-code" data-tdx-member-count></span></th>
+                <th scope="col"><button type="button" data-tdx-member-sort="price">最新价</button></th>
+                <th scope="col"><button type="button" data-tdx-member-sort="change">涨跌幅</button></th>
+                <th scope="col" hidden><button type="button" data-tdx-member-sort="main">主力净额</button></th>
+                <th scope="col" hidden><button type="button" data-tdx-member-sort="active">主买净额</button></th>
+                <th scope="col" hidden><button type="button" data-tdx-member-sort="combined">综合净额</button></th>
+            </tr></thead>
+            <tbody data-tdx-members></tbody>
+        </table></div>
+        <section class="tdx-member-minute" data-tdx-stock-chart hidden aria-labelledby="tdx-stock-title">
+            <header>
+                <h3 id="tdx-stock-title" data-tdx-stock-title><span data-tdx-stock-name></span> <span class="tdx-board-code" data-tdx-stock-code></span></h3>
+                <span data-tdx-stock-readout data-board-price-readout hidden><strong></strong> <span></span></span>
+                <button type="button" class="tdx-quiet-action" data-stock-full-session hidden>回到全天</button>
+                <button type="button" class="tdx-quiet-action" data-tdx-stock-close aria-label="收起个股分时" title="收起个股分时">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg>
+                </button>
+            </header>
+            <p data-tdx-stock-status role="status"></p>
+            <div class="tdx-flow-plot" data-tdx-stock-plot hidden>
+                <canvas data-chart="price" aria-label="当日价格分时"></canvas>
+                <div data-board-price-axis aria-hidden="true" hidden></div>
+                <div data-tdx-ticks aria-hidden="true"></div>
+            </div>
+        </section>
+    </section>
     <section class="tdx-flow-ranking" aria-labelledby="tdx-intraday-ranking-title">
         <header><h2 id="tdx-intraday-ranking-title">日内分时榜单</h2><p data-tdx-ranking-context></p></header>
         <div class="tdx-flow-scroll" tabindex="0" aria-label="通达信日内分时榜单">
@@ -1061,39 +1167,9 @@ document.addEventListener('DOMContentLoaded', () => {
             </table>
         </div>
     </section>
-    <dialog class="tdx-flow-members" aria-labelledby="cashflow-tdx-members-title">
-        <header><h2 id="cashflow-tdx-members-title"></h2><form method="dialog"><button>关闭</button></form></header>
-        <div class="tdx-member-controls" data-tdx-member-controls hidden>
-            <div class="tdx-options" role="group" aria-label="成分股指标">
-                <button type="button" class="oc-tab" data-tdx-member-metric="change" aria-pressed="true">涨跌幅</button>
-                <button type="button" class="oc-tab" data-tdx-member-metric="main" aria-pressed="false">主力净额</button>
-                <button type="button" class="oc-tab" data-tdx-member-metric="active" aria-pressed="false">主买净额</button>
-                <button type="button" class="oc-tab" data-tdx-member-metric="combined" aria-pressed="false">综合净额</button>
-            </div>
-            <div class="tdx-options" role="group" aria-label="成分股排名方向">
-                <button type="button" class="oc-tab" data-tdx-member-direction="top" aria-pressed="true">前五</button>
-                <button type="button" class="oc-tab" data-tdx-member-direction="bottom" aria-pressed="false">后五</button>
-                <button type="button" class="oc-tab" data-tdx-member-direction="all" aria-pressed="false">全部</button>
-            </div>
-        </div>
-        <p data-tdx-member-status role="status"></p>
-        <div class="tdx-flow-scroll" data-tdx-member-list hidden><table aria-label="成分股排行">
-            <thead><tr><th scope="col" class="tdx-member-rank">序号</th><th scope="col">证券</th><th scope="col">最新价</th><th scope="col" data-tdx-member-value>涨跌幅</th></tr></thead>
-            <tbody data-tdx-members></tbody>
-        </table></div>
-        <section class="tdx-member-minute" data-tdx-stock-chart hidden aria-labelledby="tdx-stock-title">
-            <header><h3 id="tdx-stock-title" data-tdx-stock-title></h3><p data-tdx-stock-status role="status"></p>
-                <button type="button" class="tdx-quiet-action" data-stock-full-session hidden>回到全天</button>
-            </header>
-            <div class="tdx-flow-plot" data-tdx-stock-plot hidden>
-                <canvas data-chart="price" aria-label="当日价格分时"></canvas>
-                <div data-tdx-axis aria-hidden="true"></div>
-                <div data-tdx-ticks aria-hidden="true"></div>
-            </div>
-        </section>
-    </dialog>
+    </div>
 </section>
-<section id="cashflow-eastmoney" role="tabpanel" aria-labelledby="cashflow-tab-eastmoney">
+<section id="cashflow-eastmoney" role="tabpanel" aria-labelledby="cashflow-tab-eastmoney" hidden>
 <div class="cashflow-columns" data-eastmoney-intraday hidden>
 <section class="tdx-flow-workspace" data-eastmoney-live aria-label="东财盘中主力净额">
     <header class="tdx-flow-toolbar">
@@ -1114,31 +1190,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 <button type="button" class="oc-tab" data-eastmoney-scope value="style" aria-pressed="false">风格</button>
             </div>
             <span class="tdx-flow-metric">主力净额</span>
-            <button type="button" class="oc-tab cashflow-shape-toggle" data-cashflow-price-shape="candlestick" aria-label="当前 K 线，切换为折线">
-                <svg data-shape-glyph="candlestick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                    <path d="M6 3v4m0 7v4m6-8v3m0 6v3m6-20v3m0 6v6"/><path d="M4 7h4v7H4zm6 6h4v6h-4zm6-8h4v6h-4z" stroke-linejoin="round"/>
-                </svg>
-                <svg data-shape-glyph="line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-                    <path d="M3 3v16a2 2 0 0 0 2 2h16M7 15l5-5 4 3 5-7" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
+            <div class="cashflow-display-options">
+                <div class="tdx-options cashflow-shapes" role="group" aria-label="板块价格图形">
+                    <button type="button" class="oc-tab" data-cashflow-price-shape="candlestick" aria-pressed="true" title="板块价格 · 分钟 K 线">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 2v3m0 8v4m10-14v5m0 7v3M2.5 5h5v8h-5zm10 3h5v7h-5z"/></svg>K 线
+                    </button>
+                    <button type="button" class="oc-tab" data-cashflow-price-shape="line" aria-pressed="false" title="板块价格 · 分时折线">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 15 6-7 4 4 6-8" stroke-linejoin="round" stroke-linecap="round"/></svg>折线
+                    </button>
+                </div>
+                <div class="cashflow-axis-mode">
+                    <label>资金图自动缩放<input type="checkbox" role="switch" data-cashflow-axis-mode="board" aria-describedby="eastmoney-axis-help"></label>
+                    <span class="cf-data-tooltip" id="eastmoney-axis-help" role="tooltip">开启时按选中板块的净额范围缩放纵轴。<br>关闭时沿用榜单刻度，方便比较。</span>
+                </div>
+            </div>
         </div>
     </header>
     <div class="tdx-flow-charts">
         <section data-tdx-side="in" data-eastmoney-side="in" aria-labelledby="eastmoney-in-title">
-            <header><h3 id="eastmoney-in-title">净流入前十五</h3>
+            <header><h3 id="eastmoney-in-title">净流入</h3>
+                <span class="cashflow-hint">点选板块对照价格</span>
                 <output data-flow-measure hidden></output>
+                <span data-tdx-readout></span>
+                <span data-board-price-readout hidden><strong></strong> <span></span></span>
                 <div class="cashflow-observation">
-                    <span data-tdx-readout></span>
-                    <span data-board-price-readout hidden></span>
-                    <span data-tdx-net-readout hidden></span>
-                    <span class="tdx-minute-readout" hidden data-tdx-minute-readout>分钟额 <span data-tdx-minute-value></span></span>
+                    <span data-tdx-net-readout hidden title="从开盘至所选时刻的累计资金净额">日内净额 <span></span></span>
+                    <span class="tdx-minute-readout" hidden data-tdx-minute-readout title="所选一分钟内的资金净额，红柱为净流入，绿柱为净流出">本分钟净额 <span data-tdx-minute-value></span></span>
                 </div>
-                <button type="button" class="tdx-axis-reset" data-cashflow-reset-table hidden>恢复榜单</button>
-                <button type="button" class="tdx-axis-reset" data-tdx-axis-reset hidden>还原纵轴</button>
+                <button type="button" data-cashflow-reset-table hidden>返回榜单</button>
             </header>
             <div class="tdx-flow-plot">
-                <canvas role="img" aria-label="东财净流入前十五名的分时走势" aria-description="右键框选并测量，按住 Shift 仅测量"></canvas>
+                <canvas role="img" aria-label="东财净流入累计净额走势" aria-description="点选曲线或板块对照价格与资金。右键框选并测量，按住 Shift 仅测量"></canvas>
                 <div data-tdx-axis data-cashflow-amount-axis aria-hidden="true"></div>
                 <div data-board-price-axis aria-hidden="true" hidden></div>
                 <div data-tdx-ticks aria-hidden="true"></div>
@@ -1151,19 +1233,19 @@ document.addEventListener('DOMContentLoaded', () => {
             </aside>
         </section>
         <section data-tdx-side="out" data-eastmoney-side="out" aria-labelledby="eastmoney-out-title">
-            <header><h3 id="eastmoney-out-title">净流出前十五</h3>
+            <header><h3 id="eastmoney-out-title">净流出</h3>
+                <span class="cashflow-hint">点选板块对照价格</span>
                 <output data-flow-measure hidden></output>
+                <span data-tdx-readout></span>
+                <span data-board-price-readout hidden><strong></strong> <span></span></span>
                 <div class="cashflow-observation">
-                    <span data-tdx-readout></span>
-                    <span data-board-price-readout hidden></span>
-                    <span data-tdx-net-readout hidden></span>
-                    <span class="tdx-minute-readout" hidden data-tdx-minute-readout>分钟额 <span data-tdx-minute-value></span></span>
+                    <span data-tdx-net-readout hidden title="从开盘至所选时刻的累计资金净额">日内净额 <span></span></span>
+                    <span class="tdx-minute-readout" hidden data-tdx-minute-readout title="所选一分钟内的资金净额，红柱为净流入，绿柱为净流出">本分钟净额 <span data-tdx-minute-value></span></span>
                 </div>
-                <button type="button" class="tdx-axis-reset" data-cashflow-reset-table hidden>恢复榜单</button>
-                <button type="button" class="tdx-axis-reset" data-tdx-axis-reset hidden>还原纵轴</button>
+                <button type="button" data-cashflow-reset-table hidden>返回榜单</button>
             </header>
             <div class="tdx-flow-plot">
-                <canvas role="img" aria-label="东财净流出前十五名的分时走势" aria-description="右键框选并测量，按住 Shift 仅测量"></canvas>
+                <canvas role="img" aria-label="东财净流出累计净额走势" aria-description="点选曲线或板块对照价格与资金。右键框选并测量，按住 Shift 仅测量"></canvas>
                 <div data-tdx-axis data-cashflow-amount-axis aria-hidden="true"></div>
                 <div data-board-price-axis aria-hidden="true" hidden></div>
                 <div data-tdx-ticks aria-hidden="true"></div>
@@ -1194,6 +1276,29 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
     </footer>
 </section>
+<div class="cashflow-sidebar">
+<section class="tdx-flow-members" id="eastmoney-board-detail" hidden aria-labelledby="eastmoney-members-title">
+    <header>
+        <h2 id="eastmoney-members-title"><span data-eastmoney-member-name></span> <span class="tdx-board-code" data-eastmoney-member-code></span></h2>
+        <div class="tdx-member-controls">
+            <span class="tdx-board-code" data-eastmoney-member-limit></span>
+            <button type="button" class="tdx-quiet-action" data-eastmoney-intraday-members disabled>日线详情</button>
+        </div>
+    </header>
+    <p data-eastmoney-member-status role="status"></p>
+    <div class="tdx-flow-scroll" data-eastmoney-member-list tabindex="0" aria-label="成分股排行" hidden>
+        <table aria-label="成分股排行">
+            <thead><tr>
+                <th scope="col" class="tdx-member-rank">序号</th>
+                <th scope="col">成分股</th>
+                <th scope="col"><button type="button" data-eastmoney-member-sort="pct_change">涨跌幅</button></th>
+                <th scope="col"><button type="button" data-eastmoney-member-sort="main_net_amount">主力净额</button></th>
+                <th scope="col"><button type="button" data-eastmoney-member-sort="active_buy_net_amount">主买净额</button></th>
+            </tr></thead>
+            <tbody data-eastmoney-members></tbody>
+        </table>
+    </div>
+</section>
 <section class="tdx-flow-ranking" aria-labelledby="eastmoney-intraday-ranking-title">
         <header><h2 id="eastmoney-intraday-ranking-title">日内分时榜单</h2><p><span data-eastmoney-members-status role="status"></span><span data-eastmoney-ranking-context role="status" aria-atomic="true"></span></p></header>
     <div class="tdx-flow-scroll" tabindex="0" aria-label="东财日内分时榜单">
@@ -1208,6 +1313,7 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
 </section>
 </div>
+</div>
 <section class="cashflow-eastmoney-ranking" aria-labelledby="eastmoney-daily-ranking-title">
     <h2 id="eastmoney-daily-ranking-title">日线资金榜单</h2>
     <div id="loading-screen">
@@ -1218,7 +1324,8 @@ document.addEventListener('DOMContentLoaded', () => {
     <div id="app" v-cloak class="oc-app relative"></div>
 </section>
 </section>
-<script defer src="assets/cashflow/b0e24076880a/render.js" id="cashflow-render"></script>
+<script defer fetchpriority="low" src="assets/vendor/vue.global.prod.3.5.18.js"></script>
+<script defer fetchpriority="low" src="assets/cashflow/1f636bfe8b33/render.js" id="cashflow-render"></script>
 <script>
     function initApp() {
         const { createApp } = Vue;
@@ -1292,7 +1399,7 @@ document.addEventListener('DOMContentLoaded', () => {
             panel?.addEventListener('eastmoney-select-scope', this.selectLiveScope);
             this.updateTick=()=>{
                 this.updateClock=Date.now();
-                if(!document.hidden) {
+                if(!document.hidden && !panel.hidden) {
                     this.pollUpdates();
                     this.refreshIntradayMembers();
                 }
@@ -1439,22 +1546,7 @@ document.addEventListener('DOMContentLoaded', () => {
             constituentMetricUnit() { var metric=this.constituentMetrics.find(function(item){ return item.id===this.constituentMetric; }.bind(this)); return metric ? metric.unit : ''; },
             constituentDateLabel() { return (this.chartSelectedDate || this.selectedDate || '').replaceAll('-', '.'); },
             constituentNotice() {
-                const metric=this.constituentMetricEntry, coverage=metric?.coverage;
-                const state=this.intradayMembers;
-                if(state?.active) {
-                    if(!metric) return '';
-                    const times=metric.first===metric.last ? metric.last : metric.first+'–'+metric.last;
-                    const sample=(metric.sample_size<metric.expected?'部分样本 ':'有效样本 ')+metric.sample_size+' / '+metric.expected+' 只';
-                    const status=metric.stale?' · 更新暂缺':metric.delay>0?' · 延迟 '+metric.delay+' 分钟':'';
-                    return state.date.slice(5)+' '+times+status+' · '+sample;
-                }
-                if(!metric || coverage?.state==='unavailable')return '';
-                if(!coverage)return metric.sample_size ? '有效样本 '+metric.sample_size+' 只' : '';
-                if(coverage.expected===null)return '部分样本 · 已核实 '+metric.sample_size+' 只，成员资格未齐';
-                let text=(coverage.state==='partial'?'部分样本 · ':'')+'有效样本 '+metric.sample_size+' / '+coverage.expected+' 只';
-                if(coverage.missing)text+='，待补 '+coverage.missing+' 只';
-                if(coverage.suspended)text+='，停牌 '+coverage.suspended+' 只';
-                return text;
+                return this.memberSampleNotice(this.constituentMetricEntry, this.intradayMembers);
             },
             constituentStatus() {
                 if(this.intradayMembers?.active) {
@@ -1815,30 +1907,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return 'heat-mid'; 
             },
             handleSort(board, key) {
-                let state = this.sortState[board];
-                if (state.key === key) {
-                    if (state.order === 'desc') {
-                        state.order = 'asc';
-                    } else if (state.order === 'asc') {
-                        state.key = null;
-                        state.order = null;
-                    }
-                } else {
-                    state.key = key;
-                    state.order = 'desc'; 
-                }
+                const state = this.sortState[board];
+                state.order = state.key !== key ? 'asc' : state.order === 'asc' ? 'desc' : null;
+                state.key = state.order ? key : null;
             },
             getSortIcon(board, key) {
-                let state = this.sortState[board];
-                if (state.key === key) {
-                    return state.order === 'desc' ? '<span class="text-blue-600 ml-1 font-black">▼</span>' : '<span class="text-blue-600 ml-1 font-black">▲</span>';
-                }
-                let defKey = this.activeTab === 'RankChange' ? this.rankChangeMetric + '_Rank_Chg' : (this.activeTab === 'Amount' ? 'Amount_Raw_BN' : this.activeTab + '_Score');
-                if (!state.key && key === defKey) {
-                    let isDesc = (board === 'top');
-                    return isDesc ? '<span class="text-blue-400 ml-1">▼</span>' : '<span class="text-blue-400 ml-1">▲</span>';
-                }
-                return '<span class="text-slate-300 ml-1 opacity-30 hover:opacity-100 transition-opacity">↕</span>';
+                const state = this.sortState[board];
+                const order = state.key !== key ? 0 : state.order === 'asc' ? 1 : -1;
+                return `<span class="tdx-sort-icon" data-order="${order}" aria-hidden="true">↑</span>`;
             },
             applySort(list, board, defaultRankKey, defaultOrder) {
                 const state = this.sortState[board];
@@ -1855,6 +1931,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('cashflow-eastmoney').dispatchEvent(new CustomEvent('eastmoney-select-board', {
                     detail: { code: board.ts_code.split('.')[0], name: this.cleanName(board.index_name), amount: board.Amount_Raw_BN, direction }
                 }));
+            },
+            memberSampleNotice(metric, state) {
+                const coverage=metric?.coverage;
+                if(state?.active) {
+                    if(!metric) return '';
+                    const times=metric.first===metric.last ? metric.last : metric.first+'–'+metric.last;
+                    const sample=(metric.sample_size<metric.expected?'部分样本 ':'有效样本 ')+metric.sample_size+' / '+metric.expected+' 只';
+                    const status=metric.stale?' · 更新暂缺':metric.delay>0?' · 延迟 '+metric.delay+' 分钟':'';
+                    return state.date.slice(5)+' '+times+status+' · '+sample;
+                }
+                if(!metric || coverage?.state==='unavailable')return '';
+                if(!coverage)return metric.sample_size ? '有效样本 '+metric.sample_size+' 只' : '';
+                if(coverage.expected===null)return '部分样本 · 已核实 '+metric.sample_size+' 只，成员资格未齐';
+                let text=(coverage.state==='partial'?'部分样本 · ':'')+'有效样本 '+metric.sample_size+' / '+coverage.expected+' 只';
+                if(coverage.missing)text+='，待补 '+coverage.missing+' 只';
+                if(coverage.suspended)text+='，停牌 '+coverage.suspended+' 只';
+                return text;
             },
             async findIntradayMemberBoard(code, observationDate, live=false) {
                 const files = window._manifest?.files;
@@ -1888,8 +1981,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.request=null;
                 }
             },
-            async refreshIntradayMembers() {
-                const state=this.intradayMembers;
+            async refreshIntradayMembers(state=this.intradayMembers) {
                 if(!state?.active || state.request || document.hidden) return;
                 const clock=new Date(Date.now()+8*3600_000).toISOString();
                 if(clock.slice(0,10)!==state.date) {
@@ -1903,10 +1995,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.request=request;
                 let fresh={};
                 try {
-                    const {readEastmoneyMembers}=await eastmoneyBoardPolicy;
+                    const {readEastmoneyMembers}=await loadEastmoneyBoardPolicy();
                     fresh=await readEastmoneyMembers({code:state.code,date:state.date,signal:request.signal});
                 } catch { /* The next visible update retries independently of the daily shards. */ }
-                if(request.signal.aborted || state!==this.intradayMembers) return;
+                if(request.signal.aborted || state.request!==request) return;
                 state.request=null;
                 for(const key of ['pct_change','main_net_amount']) {
                     const previous=state.metrics[key], next=fresh[key];
@@ -1945,6 +2037,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 var suffix = this.constituentMetric === 'pct_change' ? '%' : ' 亿';
                 return (value >= 0 ? '+' : '') + value.toFixed(2) + suffix;
             },
+            async readConstituentRanking(sectorObj, observationDate, stillCurrent) {
+                var manifest = this.constituentManifest || await fetchJson('sector_rankings/manifest.json', function(x){ return x && ['onechart_sector_stock_rankings_v1','onechart_sector_stock_rankings_v2'].includes(x.schema_version) && x.systems; }, { cache: 'no-store' });
+                if(!stillCurrent())return;
+                this.constituentManifest = manifest;
+                var current = manifest.systems.radar && manifest.systems.radar.current;
+                var date = (observationDate || '').replaceAll('-', '');
+                var slot = null;
+                if (manifest.schema_version === 'onechart_sector_stock_rankings_v2') {
+                    var dateRef = current && current.date_files && current.date_files[date];
+                    if (!dateRef || !dateRef.path) return null;
+                    var dateDocument = this.constituentDocuments[dateRef.path];
+                    if (!dateDocument) {
+                        dateDocument = await fetchJson(dateRef.path, function(x){ return x && x.schema_version==='onechart_sector_stock_rankings_date_v2' && x.system==='radar' && x.date===date && x.sectors; });
+                        this.constituentDocuments[dateRef.path] = dateDocument;
+                    }
+                    slot = dateDocument.sectors && dateDocument.sectors[sectorObj.ts_code] && dateDocument.sectors[sectorObj.ts_code]['1'];
+                } else {
+                    var ref = current && current.sectors && current.sectors[sectorObj.ts_code];
+                    if (!ref || !ref.path) return null;
+                    var document = this.constituentDocuments[sectorObj.ts_code];
+                    if (!document) {
+                        document = await fetchJson(ref.path, function(x){ return x && x.system==='radar' && x.sector_code===sectorObj.ts_code && x.entries; });
+                        this.constituentDocuments[sectorObj.ts_code] = document;
+                    }
+                    slot = document.entries && document.entries[date] && document.entries[date]['1'];
+                }
+                return slot;
+            },
             async loadConstituentRanking(sectorObj) {
                 var token = ++this.constituentRequestToken;
                 const observationDate=this.memberDate(), releaseVersion=window._manifest?.version;
@@ -1954,31 +2074,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.constituentDetail = null;
                 this.constituentLoadState = 'loading';
                 try {
-                    var manifest = this.constituentManifest || await fetchJson('sector_rankings/manifest.json', function(x){ return x && ['onechart_sector_stock_rankings_v1','onechart_sector_stock_rankings_v2'].includes(x.schema_version) && x.systems; }, { cache: 'no-store' });
-                    if(!stillCurrent())return;
-                    this.constituentManifest = manifest;
-                    var current = manifest.systems.radar && manifest.systems.radar.current;
-                    var date = (observationDate || '').replaceAll('-', '');
-                    var slot = null;
-                    if (manifest.schema_version === 'onechart_sector_stock_rankings_v2') {
-                        var dateRef = current && current.date_files && current.date_files[date];
-                        if (!dateRef || !dateRef.path) { noRanking(); return; }
-                        var dateDocument = this.constituentDocuments[dateRef.path];
-                        if (!dateDocument) {
-                            dateDocument = await fetchJson(dateRef.path, function(x){ return x && x.schema_version==='onechart_sector_stock_rankings_date_v2' && x.system==='radar' && x.date===date && x.sectors; });
-                            this.constituentDocuments[dateRef.path] = dateDocument;
-                        }
-                        slot = dateDocument.sectors && dateDocument.sectors[sectorObj.ts_code] && dateDocument.sectors[sectorObj.ts_code]['1'];
-                    } else {
-                        var ref = current && current.sectors && current.sectors[sectorObj.ts_code];
-                        if (!ref || !ref.path) { noRanking(); return; }
-                        var document = this.constituentDocuments[sectorObj.ts_code];
-                        if (!document) {
-                            document = await fetchJson(ref.path, function(x){ return x && x.system==='radar' && x.sector_code===sectorObj.ts_code && x.entries; });
-                            this.constituentDocuments[sectorObj.ts_code] = document;
-                        }
-                        slot = document.entries && document.entries[date] && document.entries[date]['1'];
-                    }
+                    const slot=await this.readConstituentRanking(sectorObj, observationDate, stillCurrent);
                     if (!stillCurrent()) return;
                     if(!slot) { noRanking(); return; }
                     this.constituentDetail = slot;
